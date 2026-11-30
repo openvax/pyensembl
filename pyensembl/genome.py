@@ -17,7 +17,6 @@ arbitrary genomic annotation database.
 
 from copy import deepcopy
 import json
-import logging
 from numbers import Integral
 
 from serializable import Serializable
@@ -25,16 +24,17 @@ from serializable import Serializable
 from ._genome_files import GenomeFilesMixin, inspect_annotation_index
 from ._genome_queries import GenomeQueryMixin, parse_transcript_support_level
 from .annotation_genetic_code import AnnotationGeneticCodes
+from .database import Database as Database
 from .download_cache import DownloadCache
 from .genetic_code import genetic_code, resolve_reference_metadata
 from .genome_fasta import GenomeFasta, MissingGenomeFastaError
 from .normalization import normalize_strand
+from .sequence_data import SequenceData as SequenceData
 from .species import Species, check_species_object
 
 
-logger = logging.getLogger(__name__)
-
-# Compatibility aliases for tests importing these helpers from pyensembl.genome.
+# Compatibility aliases for callers or tests importing or monkeypatching
+# these helpers and classes from pyensembl.genome.
 _inspect_annotation_index = inspect_annotation_index
 _parse_transcript_support_level = parse_transcript_support_level
 

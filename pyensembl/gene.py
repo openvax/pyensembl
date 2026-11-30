@@ -123,7 +123,7 @@ class Gene(LocusWithGenome):
 
     @property
     def version(self):
-        """Alias for :attr:`gene_version`."""
+        """Alias for `gene_version`."""
         return self.gene_version
 
     @property
@@ -135,7 +135,7 @@ class Gene(LocusWithGenome):
 
     @property
     def versioned_id(self):
-        """Alias for :attr:`versioned_gene_id`."""
+        """Alias for `versioned_gene_id`."""
         return self.versioned_gene_id
 
     @cached_property
@@ -162,7 +162,7 @@ class Gene(LocusWithGenome):
 
     @cached_property
     def exons(self):
-        """Unique :class:`Exon` objects across all transcripts of this gene, sorted by locus."""
+        """Unique `Exon` objects across all transcripts of this gene, sorted by locus."""
         exon_set = set([])
         for transcript in self.transcripts:
             for exon in transcript.exons:

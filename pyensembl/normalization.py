@@ -23,9 +23,10 @@ NORMALIZE_CHROMOSOME_CACHE: dict[str | int, str] = {}
 def normalize_chromosome(c: str | int) -> str:
     """Normalize a chromosome or contig name to a canonical interned string.
 
-    Integer inputs are converted to decimal strings; single alphabetic names
-    (e.g. ``"x"``) and simple ``"chr"``-prefixed names without underscores
-    (e.g. ``"chrx"``) have their suffix uppercased (``"X"``, ``"chrX"``).
+    Integer inputs are converted to decimal strings; purely alphabetic names
+    (e.g. ``"x"``, ``"mt"``) and simple ``"chr"``-prefixed names without
+    underscores (e.g. ``"chrx"``) have their suffix uppercased (``"X"``,
+    ``"MT"``, ``"chrX"``).
 
     Parameters
     ----------

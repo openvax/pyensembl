@@ -12,6 +12,8 @@
 
 """Private mixin providing gene, transcript, exon, protein, and locus queries for Genome."""
 
+import sys
+
 from .common import merge_intervals
 from .exon import Exon
 from .gene import Gene
@@ -43,6 +45,22 @@ def parse_transcript_support_level(value):
     if leading and leading.isdigit():
         return int(leading)
     return None
+
+
+_DEFAULT_PARSE_TSL = parse_transcript_support_level
+
+
+def _resolve_parse_tsl():
+    genome_module = sys.modules.get("pyensembl.genome")
+    if genome_module is not None:
+        attr = getattr(
+            genome_module,
+            "_parse_transcript_support_level",
+            parse_transcript_support_level,
+        )
+        if attr is not _DEFAULT_PARSE_TSL:
+            return attr
+    return parse_transcript_support_level
 
 
 class GenomeQueryMixin:
@@ -202,7 +220,7 @@ class GenomeQueryMixin:
         """
         Find the transcript on ``contig`` whose locus is nearest to the
         position (or position..end interval), even if no transcript
-        overlaps. See :meth:`nearest_gene` for the return shape.
+        overlaps. See `nearest_gene` for the return shape.
         """
         if end is None:
             end = position
@@ -403,7 +421,7 @@ class GenomeQueryMixin:
         return self.db.query_loci("gene_name", gene_name, "gene")
 
     def locus_of_transcript_id(self, transcript_id):
-        """Return the genomic :class:`Locus` of a transcript ID.
+        """Return the genomic `Locus` of a transcript ID.
 
         Parameters
         ----------
@@ -793,7 +811,7 @@ class GenomeQueryMixin:
                     biotype=data.get("transcript_biotype"),
                     gene_id=data["gene_id"],
                     genome=self,
-                    support_level=parse_transcript_support_level(
+                    support_level=_resolve_parse_tsl()(
                         data.get("transcript_support_level")
                     ),
                 )

@@ -79,10 +79,18 @@ def check_links():
             failures.append("README: missing %s" % href)
         elif url.fragment and target.resolve() in pages and unquote(url.fragment) not in pages[target.resolve()].ids:
             failures.append("README: missing anchor %s" % href)
-    # Signatures and own public methods must actually appear in the rendered
-    # reference. This catches decorators or doc generation omitting interfaces.
+    # Signatures and own public methods (including methods from private
+    # pyensembl mixins such as GenomeFilesMixin and GenomeQueryMixin) must
+    # actually appear in the rendered reference. This catches decorators or
+    # doc generation omitting interfaces.
     reference_ids = set().union(*(page.ids for path, page in pages.items()
                                  if "reference" in path.parts))
+    public_classes = {
+        getattr(pyensembl, name)
+        for name in set(pyensembl.__all__)
+        if inspect.isclass(getattr(pyensembl, name))
+    }
+    checked_methods = 0
     for name in set(pyensembl.__all__):
         value = getattr(pyensembl, name)
         if not (inspect.isclass(value) or inspect.isfunction(value)):
@@ -91,15 +99,28 @@ def check_links():
         if qualified not in reference_ids:
             failures.append("API reference omits %s" % qualified)
         if inspect.isclass(value):
-            tree = ast.parse(inspect.getsource(value))
-            for method in tree.body[0].body:
-                if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)) and not method.name.startswith("_"):
-                    if qualified + "." + method.name not in reference_ids:
-                        failures.append("API reference omits %s.%s" % (qualified, method.name))
+            method_names = set()
+            for cls in value.__mro__:
+                in_pyensembl = (
+                    cls.__module__ == "pyensembl"
+                    or cls.__module__.startswith("pyensembl.")
+                )
+                if cls is not value and (cls in public_classes or not in_pyensembl):
+                    break
+                tree = ast.parse(inspect.getsource(cls))
+                for method in tree.body[0].body:
+                    if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)) and not method.name.startswith("_"):
+                        method_names.add(method.name)
+            for method_name in sorted(method_names):
+                checked_methods += 1
+                if qualified + "." + method_name not in reference_ids:
+                    failures.append("API reference omits %s.%s" % (qualified, method_name))
     if failures:
         raise SystemExit("\n".join(failures))
-    print("Checked %d pages, %d internal links, README destinations and public API coverage" %
-          (len(pages), links))
+    print(
+        "Checked %d pages, %d internal links, README destinations and %d public API methods"
+        % (len(pages), links, checked_methods)
+    )
 
 
 if __name__ == "__main__":

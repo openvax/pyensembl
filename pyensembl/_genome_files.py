@@ -18,6 +18,7 @@ import logging
 from os import lstat, remove
 from os.path import isfile, join, lexists
 from pathlib import Path
+import sys
 import warnings
 
 from datacache import FileValidationError
@@ -28,7 +29,7 @@ from .genome_fasta import format_contig_coverage_warning
 from .sequence_data import SequenceData, fasta_index_files, fasta_index_path
 
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("pyensembl.genome")
 
 
 def inspect_annotation_index(path, gtf_path=None, source=None):
@@ -50,8 +51,23 @@ def inspect_annotation_index(path, gtf_path=None, source=None):
     return inspection
 
 
+_DEFAULT_INSPECT_ANNOTATION_INDEX = inspect_annotation_index
+_DEFAULT_DATABASE = Database
+_DEFAULT_SEQUENCE_DATA = SequenceData
+
+
+def _resolve_genome_attr(name, original, current):
+    """Honor monkeypatches applied to either ``pyensembl.genome`` or this module."""
+    genome_module = sys.modules.get("pyensembl.genome")
+    if genome_module is not None:
+        attr = getattr(genome_module, name, current)
+        if attr is not original:
+            return attr
+    return current
+
+
 class GenomeFilesMixin:
-    """File resolution, cache inspection, download, and index lifecycle for :class:`Genome`."""
+    """File resolution, cache inspection, download, and index lifecycle for `Genome`."""
 
     @property
     def gtf_path_or_url(self):
@@ -235,8 +251,8 @@ class GenomeFilesMixin:
         Returns
         -------
         bool
-            ``False`` for generic :class:`Genome` instances; subclasses such as
-            :class:`EnsemblRelease` override this for dated platform releases.
+            `False` for generic `Genome` instances; subclasses such as
+            `EnsemblRelease` override this for dated platform releases.
         """
         return False
 
@@ -302,6 +318,11 @@ class GenomeFilesMixin:
             for role, source in self.annotation_sources().items()
         }
         indexes = {}
+        inspect_index = _resolve_genome_attr(
+            "_inspect_annotation_index",
+            _DEFAULT_INSPECT_ANNOTATION_INDEX,
+            inspect_annotation_index,
+        )
         for role, path in zip(sources, self._annotation_index_paths()):
             options = {}
             if role == "gtf":
@@ -309,7 +330,7 @@ class GenomeFilesMixin:
                     "gtf_path": sources[role].path,
                     "source": self._gtf_path_or_url,
                 }
-            indexes[role + "_index"] = inspect_annotation_index(path, **options)
+            indexes[role + "_index"] = inspect_index(path, **options)
         return sources, indexes
 
     @staticmethod
@@ -502,10 +523,10 @@ class GenomeFilesMixin:
 
     @property
     def db(self):
-        """Lazily constructed :class:`Database` wrapper for this genome's GTF SQLite index.
+        """Lazily constructed `Database` wrapper for this genome's GTF SQLite index.
 
         Ensures the configured GTF source is available locally before building
-        the ``Database`` handle.
+        the `Database` handle.
 
         Returns
         -------
@@ -531,7 +552,10 @@ class GenomeFilesMixin:
 
             # Database object turns the GTF dataframes into sqlite3 tables
             # and wraps them with methods like `query_one`
-            self._db = Database(
+            database_cls = _resolve_genome_attr(
+                "Database", _DEFAULT_DATABASE, Database
+            )
+            self._db = database_cls(
                 gtf_path=self.gtf_path,
                 source=self._gtf_path_or_url,
                 install_string=self.install_string(),
@@ -575,7 +599,7 @@ class GenomeFilesMixin:
 
     @property
     def protein_sequences(self):
-        """Lazily loaded :class:`SequenceData` for this genome's protein FASTA files.
+        """Lazily loaded `SequenceData` for this genome's protein FASTA files.
 
         Returns
         -------
@@ -585,7 +609,10 @@ class GenomeFilesMixin:
         Raises
         ------
         ValueError
-            If no protein FASTA source is configured or available locally.
+            If no protein FASTA source is configured.
+        MissingGenomeDataFile
+            Subclass of `ValueError` raised if a configured protein FASTA file
+            is not available locally.
         """
         if self._protein_sequences is None:
             if not self.requires_protein_fasta:
@@ -597,7 +624,10 @@ class GenomeFilesMixin:
                 raise ValueError(
                     "Property 'protein_fasta_paths' of %s cannot be None" % self
                 )
-            self._protein_sequences = SequenceData(
+            sequence_data_cls = _resolve_genome_attr(
+                "SequenceData", _DEFAULT_SEQUENCE_DATA, SequenceData
+            )
+            self._protein_sequences = sequence_data_cls(
                 fasta_paths=self.protein_fasta_paths,
                 cache_directory_path=self.download_cache.cache_directory_path,
                 sources=self._protein_fasta_paths_or_urls,
@@ -606,7 +636,7 @@ class GenomeFilesMixin:
 
     @property
     def transcript_sequences(self):
-        """Lazily loaded :class:`SequenceData` for this genome's transcript FASTA files.
+        """Lazily loaded `SequenceData` for this genome's transcript FASTA files.
 
         Returns
         -------
@@ -616,7 +646,10 @@ class GenomeFilesMixin:
         Raises
         ------
         ValueError
-            If no transcript FASTA source is configured or available locally.
+            If no transcript FASTA source is configured.
+        MissingGenomeDataFile
+            Subclass of `ValueError` raised if a configured transcript FASTA
+            file is not available locally.
         """
         if self._transcript_sequences is None:
             if not self.requires_transcript_fasta:
@@ -628,7 +661,10 @@ class GenomeFilesMixin:
                 raise ValueError(
                     "Property 'transcript_fasta_paths' of %s cannot be None" % (self,)
                 )
-            self._transcript_sequences = SequenceData(
+            sequence_data_cls = _resolve_genome_attr(
+                "SequenceData", _DEFAULT_SEQUENCE_DATA, SequenceData
+            )
+            self._transcript_sequences = sequence_data_cls(
                 fasta_paths=self.transcript_fasta_paths,
                 cache_directory_path=self.download_cache.cache_directory_path,
                 sources=self._transcript_fasta_paths_or_urls,
