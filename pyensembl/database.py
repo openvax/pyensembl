@@ -10,6 +10,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""SQLite database builder and query wrapper for GTF genome annotations."""
+
 from contextlib import contextmanager
 import hashlib
 import json
@@ -143,7 +145,7 @@ def is_complete_database(path, gtf_path=None, source=None):
         connection.close()
 
 
-class Database(object):
+class Database:
     """
     Wrapper around sqlite3 database so that the rest of the
     library doesn't have to worry about constructing the .db file or
@@ -459,12 +461,8 @@ class Database(object):
             self.clear_cache()
         if self._connection is None:
             if exists(self.local_db_path):
-                # since version metadata is filled in last in datacache,
-                # checking for a version also implicitly checks for
-                # having finishing fill in all the tables/rows.
-                #
-                # TODO: expose this more explicitly in datacache
-                #
+                # Version metadata is written last by datacache, so a matching
+                # schema version also confirms that table population completed.
                 self._connection = datacache.connect_if_correct_version(
                     self.local_db_path, DATABASE_SCHEMA_VERSION
                 )
@@ -530,9 +528,6 @@ class Database(object):
         Get the non-null values of a column from the database
         at a particular range of loci
         """
-
-        # TODO: combine with the query method, since they overlap
-        # significantly
         if not isinstance(column_name, str):
             raise TypeError("column_name must be a string, got %r" % type(column_name))
         if not column_name:
@@ -634,7 +629,7 @@ class Database(object):
             sorted=True,
         )
 
-    def run_sql_query(self, sql, required=False, query_params=[]):
+    def run_sql_query(self, sql, required=False, query_params=()):
         """
         Given an arbitrary SQL query, run it against the database
         and return the results.
@@ -647,9 +642,9 @@ class Database(object):
         required : bool
             Raise an error if no results found in the database
 
-        query_params : list
+        query_params : sequence, optional
             For each '?' in the query there must be a corresponding value in
-            this list.
+            this sequence.
         """
         try:
             cursor = self.connection.execute(sql, query_params)
@@ -789,6 +784,35 @@ class Database(object):
         distinct=False,
         required=False,
     ):
+        """Return the single matching row from a filtered feature table query.
+
+        Parameters
+        ----------
+        select_column_names : sequence of str
+            Columns to select from the feature table.
+        filter_column : str
+            Column to filter on.
+        filter_value : object
+            Value that ``filter_column`` must equal.
+        feature : str
+            Feature table name (e.g. ``"gene"``, ``"transcript"``, ``"exon"``).
+        distinct : bool, optional
+            If ``True``, select distinct rows only.
+        required : bool, optional
+            If ``True``, raise ``ValueError`` when no row matches.
+
+        Returns
+        -------
+        tuple or None
+            The unique matching row, or ``None`` when no row matches and
+            ``required`` is ``False``.
+
+        Raises
+        ------
+        ValueError
+            If more than one row matches, or if no row matches when
+            ``required`` is ``True``.
+        """
         results = self.query(
             select_column_names,
             filter_column,

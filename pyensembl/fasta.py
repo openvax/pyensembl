@@ -71,7 +71,7 @@ def _parse_header_id(line):
     return identifier.decode("ascii")
 
 
-class FastaParser(object):
+class FastaParser:
     """
     FastaParser object consumes lines of a FASTA file incrementally
     while building up a dictionary mapping sequence identifiers to sequences.
