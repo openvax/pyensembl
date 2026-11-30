@@ -4109,7 +4109,7 @@ then check for values on either strand.</p>
 
 
 <a href="#pyensembl.Database.run_sql_query" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">run_sql_query</span><span class="p">(</span><span class="n">sql</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">query_params</span><span class="o">=</span><span class="p">[])</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">run_sql_query</span><span class="p">(</span><span class="n">sql</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">query_params</span><span class="o">=</span><span class="p">())</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -4166,16 +4166,16 @@ and return the results.</p>
                 <code>query_params</code>
             </td>
             <td>
-                  <code><span title="list">list</span></code>
+                  <code>sequence</code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>For each '?' in the query there must be a corresponding value in
-this list.</p>
+this sequence.</p>
               </div>
             </td>
             <td>
-                  <code>[]</code>
+                  <code>()</code>
             </td>
           </tr>
       </tbody>
@@ -4270,6 +4270,167 @@ or without a version, each mapped to its recorded version or <code>None</code>.<
 </code></pre></div>
 
     <div class="doc doc-contents ">
+
+        <p>Return the single matching row from a filtered feature table query.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>select_column_names</code>
+            </td>
+            <td>
+                  <code>sequence of str</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Columns to select from the feature table.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>filter_column</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Column to filter on.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>filter_value</code>
+            </td>
+            <td>
+                  <code><span title="object">object</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Value that <code>filter_column</code> must equal.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>feature</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Feature table name (e.g. <code>"gene"</code>, <code>"transcript"</code>, <code>"exon"</code>).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>distinct</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>True</code>, select distinct rows only.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>required</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>True</code>, raise <code>ValueError</code> when no row matches.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="tuple">tuple</span> or None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The unique matching row, or <code>None</code> when no row matches and
+<code>required</code> is <code>False</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If more than one row matches, or if no row matches when
+<code>required</code> is <code>True</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>

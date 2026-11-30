@@ -5468,6 +5468,151 @@ one-based inclusive bounds. The guides show how to
 
 
 
+        <p>Annotated gene feature localized to a reference genome.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>gene_id</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stable gene identifier (e.g. <code>"ENSG00000141510"</code>).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>gene_name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> or None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Gene symbol (e.g. <code>"TP53"</code>), or <code>None</code> if absent from the GTF.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>contig</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Chromosome or contig name.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>start</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>One-based inclusive start coordinate on <code>contig</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>end</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>One-based inclusive end coordinate on <code>contig</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>strand</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Strand orientation (<code>"+"</code> or <code>"-"</code>).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>biotype</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> or None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Ensembl gene biotype (e.g. <code>"protein_coding"</code>).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>genome</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Genome (pyensembl.genome.Genome)" href="../genome/#pyensembl.Genome">Genome</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Genome annotation database containing this gene.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
 
 
 
@@ -5986,7 +6131,7 @@ did not provide a gene_version attribute.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Alias for :attr:<code>gene_version</code>.</p>
+        <p>Alias for <code>gene_version</code>.</p>
 
     </div>
 
@@ -6034,7 +6179,7 @@ did not provide a gene_version attribute.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Alias for :attr:<code>versioned_gene_id</code>.</p>
+        <p>Alias for <code>versioned_gene_id</code>.</p>
 
     </div>
 
@@ -6084,6 +6229,8 @@ transcript IDs associated with this gene.</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+
+        <p>Unique <code>Exon</code> objects across all transcripts of this gene, sorted by locus.</p>
 
     </div>
 
@@ -7084,6 +7231,35 @@ annotation data only; never downloads or changes an existing index.</p>
 
     <div class="doc doc-contents ">
 
+        <p>List of <code>Exon</code> objects for this transcript in transcription order.</p>
+<p>Exons are ordered by their 1-based <code>exon_number</code> attribute (5' to 3'
+along the transcript). When a GTF omits <code>exon_id</code>, synthetic stable
+per-transcript IDs are constructed from <code>transcript_id</code> and
+<code>exon_number</code>.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>list of Exon</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Exons belonging to this transcript in transcription order.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
     </div>
 
 </div>
@@ -7667,7 +7843,7 @@ GTF did not provide a transcript_version attribute.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Alias for :attr:<code>transcript_version</code>.</p>
+        <p>Alias for <code>transcript_version</code>.</p>
 
     </div>
 
@@ -7715,7 +7891,7 @@ GTF did not provide a transcript_version attribute.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Alias for :attr:<code>versioned_transcript_id</code>.</p>
+        <p>Alias for <code>versioned_transcript_id</code>.</p>
 
     </div>
 
@@ -7763,7 +7939,7 @@ GTF did not provide a transcript_version attribute.</p>
 
     <div class="doc doc-contents ">
 
-        <p>:class:<code>Protein</code> view object for this transcript's encoded protein,
+        <p><code>Protein</code> view object for this transcript's encoded protein,
 or <code>None</code> if this transcript is non-coding.</p>
 
     </div>
@@ -7815,10 +7991,10 @@ or <code>None</code> if this transcript is non-coding.</p>
 transcript, or <code>None</code> if the FASTA didn't carry one (older
 Ensembl releases shipped bare headers) or no transcript FASTA
 is attached to the genome.</p>
-<p>Differs from :attr:<code>transcript_version</code> (which comes from the
+<p>Differs from <code>transcript_version</code> (which comes from the
 GTF's <code>transcript_version</code> attribute). When the two disagree,
 the FASTA version is the authoritative source-of-truth for the
-bytes returned by :attr:<code>sequence</code>.</p>
+bytes returned by <code>sequence</code>.</p>
 
     </div>
 
@@ -8371,6 +8547,151 @@ It describes code selection, not verified physical localization.</p>
     <div class="doc doc-contents first">
 
 
+
+        <p>Annotated exon localized to a genomic interval.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>exon_id</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stable exon identifier (e.g. <code>"ENSE00001146308"</code>).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>contig</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Chromosome or contig name.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>start</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>One-based inclusive start coordinate on <code>contig</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>end</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>One-based inclusive end coordinate on <code>contig</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>strand</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Strand orientation (<code>"+"</code> or <code>"-"</code>).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>gene_name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> or None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Symbol of the parent gene.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>gene_id</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stable identifier of the parent gene.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>exon_version</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Ensembl annotation version for this exon, or <code>None</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
 
