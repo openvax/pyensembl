@@ -143,3 +143,34 @@ def test_every_assembly_boundary_uses_archive_layout():
         assert pep_url.path.endswith(".pep.all.fa.gz")
         assert cdna_stem == pep_stem
         assert gtf_stem == cdna_stem or gtf_stem.startswith(cdna_stem + ".")
+
+
+def test_species_default_mutable_arguments_are_not_aliased():
+    first = Species("test_species_alpha")
+    second = Species("test_species_beta")
+
+    assert first.synonyms == []
+    assert second.synonyms == []
+    assert first.synonyms is not second.synonyms
+
+    assert first.reference_assemblies == {}
+    assert second.reference_assemblies == {}
+    assert first.reference_assemblies is not second.reference_assemblies
+
+    first.synonyms.append("alpha")
+    first.reference_assemblies["ASM1"] = (100, 101)
+
+    assert second.synonyms == []
+    assert second.reference_assemblies == {}
+
+    caller_synonyms = ["gamma"]
+    caller_assemblies = {"ASM2": (102, 103)}
+    third = Species(
+        "test_species_gamma",
+        synonyms=caller_synonyms,
+        reference_assemblies=caller_assemblies,
+    )
+    caller_synonyms.append("mutated")
+    caller_assemblies["ASM3"] = (104, 105)
+    assert third.synonyms == ["gamma"]
+    assert third.reference_assemblies == {"ASM2": (102, 103)}

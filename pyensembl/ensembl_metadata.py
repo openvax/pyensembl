@@ -53,6 +53,33 @@ def _dataset(url, kind):
 
 
 def resolve_genome(identifier):
+    """Resolve an Ensembl genome UUID or versioned assembly accession via the metadata API.
+
+    Queries the new Ensembl metadata API to validate the genome record, assembly
+    accession, geneset and genome FTP links, and annotation date, returning a
+    normalized assembly metadata dictionary.
+
+    Parameters
+    ----------
+    identifier : str
+        Ensembl genome UUID or versioned INSDC/RefSeq assembly accession
+        (e.g. ``"GCA_000001405.29"``).
+
+    Returns
+    -------
+    dict
+        Resolved assembly metadata dictionary including ``assembly``,
+        ``assembly_name``, ``assembly_accession``, ``provider``,
+        ``genome_id``, ``dates``, and provenance fields.
+
+    Raises
+    ------
+    TypeError
+        If ``identifier`` is not a string.
+    ValueError
+        If the genome is suppressed, invalid, ambiguous, or the API returns
+        inconsistent assembly or dataset metadata.
+    """
     if not isinstance(identifier, str):
         raise TypeError("Expected an Ensembl genome UUID or versioned assembly accession")
     accession = None

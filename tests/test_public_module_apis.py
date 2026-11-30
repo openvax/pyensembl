@@ -241,3 +241,86 @@ def test_annotation_integrity_acquire_and_verify_use_public_genome_apis(tmp_path
     assert reports["gtf"]["status"] == "verified"
     assert reports["gtf"]["upstream_status"] == "unchanged"
 
+
+def test_genome_mixin_logger_and_monkeypatch_seams(tmp_path, monkeypatch):
+    """Preserves pyensembl.genome logger name and monkeypatch seams after mixin split."""
+    from datacache import FileInspection
+
+    from pyensembl import _genome_files, genome as genome_module
+
+    assert _genome_files.logger.name == "pyensembl.genome"
+
+    gtf = tmp_path / "mini.gtf"
+    gtf.write_text('1\ttest\tgene\t1\t10\t.\t+\t.\tgene_id "ENSG1";\n')
+    fa = tmp_path / "mini.fa"
+    fa.write_text(">ENST1\nACGT\n")
+
+    g = Genome(
+        "GRCh38",
+        "test",
+        annotation_version="1",
+        gtf_path_or_url=str(gtf),
+        transcript_fasta_paths_or_urls=[str(fa)],
+        protein_fasta_paths_or_urls=[str(fa)],
+        cache_directory_path=str(tmp_path / "cache"),
+    )
+
+    inspect_calls = []
+
+    def fake_inspect(path, **kwargs):
+        inspect_calls.append(path)
+        return FileInspection(path=path, status="missing")
+
+    monkeypatch.setattr(genome_module, "_inspect_annotation_index", fake_inspect)
+    assert g.annotation_status() == "not indexed"
+    assert len(inspect_calls) == 3
+
+    db_calls = []
+
+    class FakeDatabase:
+        def __init__(self, **kwargs):
+            db_calls.append(kwargs["gtf_path"])
+
+        def query_one(self, select_column_names, **kwargs):
+            row = {
+                "transcript_id": "ENST1",
+                "transcript_name": "T1",
+                "seqname": "1",
+                "start": 1,
+                "end": 10,
+                "strand": "+",
+                "transcript_biotype": "protein_coding",
+                "gene_id": "ENSG1",
+                "transcript_support_level": "raw_tsl",
+            }
+            return tuple(row[col] for col in select_column_names)
+
+        def column_exists(self, feature, column):
+            return True
+
+    seq_calls = []
+
+    class FakeSequenceData:
+        def __init__(self, **kwargs):
+            self.fasta_paths = kwargs["fasta_paths"]
+            seq_calls.append(kwargs["fasta_paths"])
+
+    tsl_calls = []
+
+    def fake_parse_tsl(value):
+        tsl_calls.append(value)
+        return 7
+
+    monkeypatch.setattr(genome_module, "Database", FakeDatabase)
+    monkeypatch.setattr(genome_module, "SequenceData", FakeSequenceData)
+    monkeypatch.setattr(genome_module, "_parse_transcript_support_level", fake_parse_tsl)
+
+    assert isinstance(g.db, FakeDatabase)
+    assert db_calls == [str(gtf)]
+    assert isinstance(g.transcript_sequences, FakeSequenceData)
+    assert isinstance(g.protein_sequences, FakeSequenceData)
+    assert seq_calls == [[str(fa)], [str(fa)]]
+
+    transcript = g.transcript_by_id("ENST1")
+    assert tsl_calls == ["raw_tsl"]
+    assert transcript.support_level == 7

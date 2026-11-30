@@ -10,6 +10,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Gene feature model combining genomic coordinates with transcript lookups."""
 
 from functools import cached_property
 
@@ -17,6 +18,28 @@ from .locus_with_genome import LocusWithGenome
 
 
 class Gene(LocusWithGenome):
+    """Annotated gene feature localized to a reference genome.
+
+    Parameters
+    ----------
+    gene_id : str
+        Stable gene identifier (e.g. ``"ENSG00000141510"``).
+    gene_name : str or None
+        Gene symbol (e.g. ``"TP53"``), or ``None`` if absent from the GTF.
+    contig : str
+        Chromosome or contig name.
+    start : int
+        One-based inclusive start coordinate on ``contig``.
+    end : int
+        One-based inclusive end coordinate on ``contig``.
+    strand : str
+        Strand orientation (``"+"`` or ``"-"``).
+    biotype : str or None
+        Ensembl gene biotype (e.g. ``"protein_coding"``).
+    genome : Genome
+        Genome annotation database containing this gene.
+    """
+
     def __init__(self, gene_id, gene_name, contig, start, end, strand, biotype, genome):
         LocusWithGenome.__init__(
             self,
@@ -100,7 +123,7 @@ class Gene(LocusWithGenome):
 
     @property
     def version(self):
-        """Alias for :attr:`gene_version`."""
+        """Alias for `gene_version`."""
         return self.gene_version
 
     @property
@@ -112,7 +135,7 @@ class Gene(LocusWithGenome):
 
     @property
     def versioned_id(self):
-        """Alias for :attr:`versioned_gene_id`."""
+        """Alias for `versioned_gene_id`."""
         return self.versioned_gene_id
 
     @cached_property
@@ -139,6 +162,7 @@ class Gene(LocusWithGenome):
 
     @cached_property
     def exons(self):
+        """Unique `Exon` objects across all transcripts of this gene, sorted by locus."""
         exon_set = set([])
         for transcript in self.transcripts:
             for exon in transcript.exons:

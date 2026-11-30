@@ -10,6 +10,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Indexed access to transcript and protein FASTA sequence dictionaries."""
+
 from collections import Counter
 import logging
 from os.path import abspath, exists, split
@@ -86,7 +88,7 @@ def lookup_sequence_with_version_fallback(sequence_data, identifier, version=Non
     return None
 
 
-class SequenceData(object):
+class SequenceData:
     """
     Container for reference nucleotide and amino acid sequences.
     """

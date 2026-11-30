@@ -3,6 +3,7 @@
 [![Tests](https://github.com/openvax/pyensembl/actions/workflows/tests.yml/badge.svg)](https://github.com/openvax/pyensembl/actions/workflows/tests.yml)
 [![Coverage](https://coveralls.io/repos/github/openvax/pyensembl/badge.svg?branch=main)](https://coveralls.io/github/openvax/pyensembl?branch=main)
 [![PyPI](https://img.shields.io/pypi/v/pyensembl.svg)](https://pypi.org/project/pyensembl/)
+[![Docs](https://img.shields.io/badge/docs-mkdocs-blue.svg)](https://openvax.github.io/pyensembl/)
 
 PyEnsembl looks up genes, transcripts, exons and their protein and transcript
 sequences in a pinned [Ensembl](https://www.ensembl.org/) release or in your

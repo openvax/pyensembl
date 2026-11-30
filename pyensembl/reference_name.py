@@ -10,6 +10,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Reference assembly name normalization and convenience genome resolution."""
+
 from .ensembl_release import EnsemblRelease
 from .species import Species, find_species_by_name
 

@@ -10,6 +10,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Transcript feature model with lazy exon, coding, UTR, and sequence access."""
+
 from functools import cached_property
 
 from .common import memoize, merge_intervals
@@ -147,6 +149,18 @@ class Transcript(LocusWithGenome):
 
     @property
     def exons(self):
+        """List of `Exon` objects for this transcript in transcription order.
+
+        Exons are ordered by their 1-based ``exon_number`` attribute (5' to 3'
+        along the transcript). When a GTF omits ``exon_id``, synthetic stable
+        per-transcript IDs are constructed from ``transcript_id`` and
+        ``exon_number``.
+
+        Returns
+        -------
+        list of Exon
+            Exons belonging to this transcript in transcription order.
+        """
         # need to look up exon_number alongside ID since each exon may
         # appear in multiple transcripts and have a different exon number
         # in each transcript.
@@ -641,7 +655,7 @@ class Transcript(LocusWithGenome):
 
     @property
     def version(self):
-        """Alias for :attr:`transcript_version`."""
+        """Alias for `transcript_version`."""
         return self.transcript_version
 
     @property
@@ -653,7 +667,7 @@ class Transcript(LocusWithGenome):
 
     @property
     def versioned_id(self):
-        """Alias for :attr:`versioned_transcript_id`."""
+        """Alias for `versioned_transcript_id`."""
         return self.versioned_transcript_id
 
     @cached_property
@@ -678,7 +692,7 @@ class Transcript(LocusWithGenome):
     @cached_property
     def protein(self):
         """
-        :class:`Protein` view object for this transcript's encoded protein,
+        `Protein` view object for this transcript's encoded protein,
         or ``None`` if this transcript is non-coding.
         """
         from .protein import Protein
@@ -721,10 +735,10 @@ class Transcript(LocusWithGenome):
         Ensembl releases shipped bare headers) or no transcript FASTA
         is attached to the genome.
 
-        Differs from :attr:`transcript_version` (which comes from the
+        Differs from `transcript_version` (which comes from the
         GTF's ``transcript_version`` attribute). When the two disagree,
         the FASTA version is the authoritative source-of-truth for the
-        bytes returned by :attr:`sequence`.
+        bytes returned by `sequence`.
         """
         if not self.genome.requires_transcript_fasta:
             return None

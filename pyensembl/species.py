@@ -10,6 +10,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Species registry, synonym lookup, and Ensembl reference assembly ranges."""
+
 from serializable import Serializable
 
 from .ensembl_versions import (
@@ -18,12 +20,10 @@ from .ensembl_versions import (
     is_dated_release,
 )
 
-# TODO: replace Serializable with data class
-
 
 class Species(Serializable):
     """
-    Container for combined information about a species name, its synonyn names
+    Container for combined information about a species name, its synonym names
     and which reference to use for this species in each Ensembl release.
     """
 
@@ -163,8 +163,8 @@ class Species(Serializable):
     def __init__(
         self,
         latin_name,
-        synonyms=[],
-        reference_assemblies={},
+        synonyms=None,
+        reference_assemblies=None,
         division="vertebrates",
         ensembl_genomes=False,
         ensembl_names=None,
@@ -177,11 +177,12 @@ class Species(Serializable):
         ----------
         latin_name : str
 
-        synonyms : list of strings
+        synonyms : list of str, optional
+            Alternative common or scientific names for this species.
 
-        reference_assemblies : dict
+        reference_assemblies : dict, optional
             Mapping of names of reference genomes onto inclusive ranges of
-            Ensembl releases Example: {"GRCh37": (54, 75)}
+            Ensembl releases. Example: ``{"GRCh37": (54, 75)}``.
 
         division : str
             Ensembl division this species belongs to. One of
@@ -221,17 +222,22 @@ class Species(Serializable):
                 % (division, latin_name, sorted(self.VALID_DIVISIONS))
             )
         self.latin_name = latin_name.lower().replace(" ", "_")
-        self.synonyms = synonyms
-        self.reference_assemblies = reference_assemblies
+        self.synonyms = list(synonyms) if synonyms is not None else []
+        self.reference_assemblies = (
+            dict(reference_assemblies) if reference_assemblies is not None else {}
+        )
         self.division = division
         self.ensembl_genomes = ensembl_genomes
         self.ensembl_names = dict(ensembl_names or {})
         self.dated_releases = tuple(dated_releases) if dated_releases else None
         self._dated_reference_name = dated_reference_name
         self.assemblies_without_ncrna = frozenset(assemblies_without_ncrna)
-        if not self.assemblies_without_ncrna.issubset(reference_assemblies):
+        if not self.assemblies_without_ncrna.issubset(self.reference_assemblies):
             raise ValueError("assemblies_without_ncrna must name registered assemblies")
-        if dated_reference_name is not None and dated_reference_name not in reference_assemblies:
+        if (
+            dated_reference_name is not None
+            and dated_reference_name not in self.reference_assemblies
+        ):
             raise ValueError("dated_reference_name must name a registered assembly")
         self._release_to_genome = {}
         for genome_name, (start, end) in self.reference_assemblies.items():

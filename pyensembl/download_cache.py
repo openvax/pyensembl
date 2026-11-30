@@ -10,6 +10,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Local cache management and download helpers for genome annotation files."""
 
 from os import environ
 from dataclasses import replace
@@ -136,11 +137,27 @@ def default_cache_directory(reference_name, annotation_name, annotation_version)
 
 
 class MissingRemoteFile(Exception):
+    """Raised when a required remote annotation file has not been downloaded.
+
+    Parameters
+    ----------
+    url : str
+        Remote URL of the missing file.
+    """
+
     def __init__(self, url):
         self.url = url
 
 
 class MissingLocalFile(Exception):
+    """Raised when a required local annotation file does not exist on disk.
+
+    Parameters
+    ----------
+    path : str
+        Filesystem path of the missing file.
+    """
+
     def __init__(self, path):
         self.path = path
 
@@ -158,7 +175,7 @@ class MissingGenomeDataFile(ValueError):
     """
 
 
-class DownloadCache(object):
+class DownloadCache:
     """
     Downloads remote files to cache, optionally copies local files into cache,
     raises custom message if data is missing.

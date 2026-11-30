@@ -10,6 +10,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Shared file, hashing, atomic I/O, memoization, and interval utilities."""
+
 from contextlib import contextmanager
 from functools import wraps
 import hashlib

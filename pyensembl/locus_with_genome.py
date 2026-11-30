@@ -10,6 +10,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Genome-bound genomic locus base class and biotype classification sets."""
 
 from .locus import Locus
 
