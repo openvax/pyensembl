@@ -10,6 +10,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Normalization helpers for chromosome/contig names and strand symbols."""
+
 from sys import intern
 from typing import Literal
 
@@ -19,6 +21,29 @@ NORMALIZE_CHROMOSOME_CACHE: dict[str | int, str] = {}
 
 
 def normalize_chromosome(c: str | int) -> str:
+    """Normalize a chromosome or contig name to a canonical interned string.
+
+    Integer inputs are converted to decimal strings; single alphabetic names
+    (e.g. ``"x"``) and simple ``"chr"``-prefixed names without underscores
+    (e.g. ``"chrx"``) have their suffix uppercased (``"X"``, ``"chrX"``).
+
+    Parameters
+    ----------
+    c : str or int
+        Chromosome or contig identifier.
+
+    Returns
+    -------
+    str
+        Canonical interned contig name.
+
+    Raises
+    ------
+    TypeError
+        If ``c`` is not a ``str`` or ``int``.
+    ValueError
+        If ``c`` is empty or ``0``/``"0"``.
+    """
     # Validate before memoization: floats/numpy integers can compare equal to
     # an already cached int even though they are not accepted chromosome types.
     if not isinstance(c, (str, int)):
@@ -55,6 +80,26 @@ def normalize_chromosome(c: str | int) -> str:
 
 
 def normalize_strand(strand: object) -> Literal["+", "-"]:
+    """Normalize a strand representation to ``"+"`` or ``"-"``.
+
+    Accepts ``"+"``, ``1``, ``"+1"``, ``"1"`` for the forward strand and
+    ``"-"``, ``-1``, ``"-1"`` for the reverse strand.
+
+    Parameters
+    ----------
+    strand : object
+        Strand symbol or signed integer representation.
+
+    Returns
+    -------
+    {"+", "-"}
+        Canonical strand symbol.
+
+    Raises
+    ------
+    ValueError
+        If ``strand`` is not a recognized strand representation.
+    """
     if strand == "+" or strand == 1 or strand == "+1" or strand == "1":
         return "+"
     elif strand == "-" or strand == -1 or strand == "-1":

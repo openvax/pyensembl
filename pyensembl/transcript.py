@@ -10,6 +10,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Transcript feature model with lazy exon, coding, UTR, and sequence access."""
+
 from functools import cached_property
 
 from .common import memoize, merge_intervals
@@ -147,6 +149,18 @@ class Transcript(LocusWithGenome):
 
     @property
     def exons(self):
+        """List of :class:`Exon` objects for this transcript in transcription order.
+
+        Exons are ordered by their 1-based ``exon_number`` attribute (5' to 3'
+        along the transcript). When a GTF omits ``exon_id``, synthetic stable
+        per-transcript IDs are constructed from ``transcript_id`` and
+        ``exon_number``.
+
+        Returns
+        -------
+        list of Exon
+            Exons belonging to this transcript in transcription order.
+        """
         # need to look up exon_number alongside ID since each exon may
         # appear in multiple transcripts and have a different exon number
         # in each transcript.

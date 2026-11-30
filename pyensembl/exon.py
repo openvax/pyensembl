@@ -10,11 +10,34 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Exon feature model representing an annotated exonic locus."""
 
 from .locus import Locus
 
 
 class Exon(Locus):
+    """Annotated exon localized to a genomic interval.
+
+    Parameters
+    ----------
+    exon_id : str
+        Stable exon identifier (e.g. ``"ENSE00001146308"``).
+    contig : str
+        Chromosome or contig name.
+    start : int
+        One-based inclusive start coordinate on ``contig``.
+    end : int
+        One-based inclusive end coordinate on ``contig``.
+    strand : str
+        Strand orientation (``"+"`` or ``"-"``).
+    gene_name : str or None
+        Symbol of the parent gene.
+    gene_id : str
+        Stable identifier of the parent gene.
+    exon_version : int, optional
+        Ensembl annotation version for this exon, or ``None``.
+    """
+
     def __init__(
         self,
         exon_id,

@@ -10,6 +10,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Lightweight protein identity view associated with a transcript."""
+
 from serializable import Serializable
 
 

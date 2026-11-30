@@ -10,6 +10,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Supported Ensembl release bounds and release identifier normalization."""
+
 import re
 
 MIN_ENSEMBL_RELEASE = 40

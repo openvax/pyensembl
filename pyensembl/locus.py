@@ -10,6 +10,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Base genomic interval representation with one-based inclusive coordinates."""
+
 from serializable import Serializable
 
 from .normalization import normalize_chromosome, normalize_strand
