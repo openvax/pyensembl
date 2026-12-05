@@ -484,7 +484,8 @@ class GenomeFasta:
                 record = self.record(contig)
             except ValueError:
                 normalized = normalize_chromosome(contig)
-                candidates = list(self._names_by_normalized.get(normalized, ()))
+                names_by_normalized = self._names_by_normalized or {}
+                candidates = list(names_by_normalized.get(normalized, ()))
                 ambiguous[contig] = candidates
                 continue
             if record is not None:

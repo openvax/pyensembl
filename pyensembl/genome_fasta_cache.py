@@ -96,7 +96,10 @@ def canonical_source_options(source):
     dated = _dated_source(source)
     if dated is not None:
         return "toplevel", _DATED_MASKS[dated.group(8)]
-    _, species, filename = _SOURCE_PATH.fullmatch(urlsplit(source).path).groups()
+    source_match = _SOURCE_PATH.fullmatch(urlsplit(source).path)
+    if source_match is None:
+        return None
+    _, species, filename = source_match.groups()
     prefix = species.capitalize() + "."
     match = filename.startswith(prefix) and _DNA_FILENAME.fullmatch(filename[len(prefix):])
     if not match:
@@ -137,7 +140,10 @@ def _object_directory(root, identity):
         if not isinstance(source, str) or not is_canonical_source(source):
             raise ValueError("Invalid source in shared genome FASTA identity")
         url = urlsplit(source)
-        release, species, filename = _SOURCE_PATH.fullmatch(url.path).groups()
+        source_match = _SOURCE_PATH.fullmatch(url.path)
+        if source_match is None:
+            raise ValueError("Invalid source in shared genome FASTA identity")
+        release, species, filename = source_match.groups()
         filename = filename.replace(".%s.dna" % release, ".dna", 1)
         provider, accession = url.netloc, "unverified"
     else:
@@ -251,6 +257,8 @@ def head_content_length(
             last_error = error
         if attempt + 1 < max_retries:
             time.sleep(retry_backoff * (2 ** attempt))
+    if last_error is None:
+        raise ValueError("max_retries must be at least 1")
     raise last_error
 
 
@@ -304,7 +312,10 @@ def _remote_identity(source):
         dated = _dated_source(source)
         if dated is not None:
             return _dated_remote_identity(source, dated)
-        release, species, filename = _SOURCE_PATH.fullmatch(url.path).groups()
+        source_match = _SOURCE_PATH.fullmatch(url.path)
+        if source_match is None:
+            raise ValueError("Invalid source in shared genome FASTA identity")
+        release, species, filename = source_match.groups()
         directory = source.rsplit("/", 1)[0]
         readme = datacache.fetch_bytes(
             directory + "/README",
@@ -448,20 +459,23 @@ class SharedGenomeFasta(GenomeFasta):
             # Installed and registered DNA needs no lock or write, so a
             # read-only cache can repeat downloads like annotation downloads.
             return super().prepare(show_progress=show_progress)
-        if self.key is None or overwrite:
+        if self.key is None or self.identity is None or overwrite:
             identity = _remote_identity(self.source)
             self._select(_identity_key(identity), identity)
+        identity = self.identity
+        if identity is None:
+            raise RuntimeError("Shared genome FASTA identity was not initialized")
         with _object_lock(self.root, self.directory):
             # Re-check now that no other installer can write this object.
-            _check_object_identity(self.root, self.directory, self.identity)
+            _check_object_identity(self.root, self.directory, identity)
             if overwrite or self.installed_path is None:
                 self.directory.mkdir(parents=True, exist_ok=True)
                 _remove_staging_files(self.directory)
-                write_json(self.directory / "object.json", {"identity": self.identity})
+                write_json(self.directory / "object.json", {"identity": identity})
                 self._download(
-                    expected_size=self.identity.get("compressed_size"),
+                    expected_size=identity.get("compressed_size"),
                     show_progress=show_progress,
-                    expected_md5=self.identity.get("md5"),
+                    expected_md5=identity.get("md5"),
                 )
             # Register before releasing the object lock so pruning cannot
             # remove the object in between.

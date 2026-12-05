@@ -18,8 +18,18 @@ db = Database("example.gtf")
 assert_type(db.column_values_at_locus("gene_id", "gene", "1", 10), list[Any])
 assert_type(db.distinct_column_values_at_locus("start", "gene", 1, 10), list[Any])
 ''')
-    command = [sys.executable, "-m", "mypy", "--config-file", str(root / "pyproject.toml"),
-               "--cache-dir", str(tmp_path / "mypy-cache"), str(consumer)]
+    command = [
+        sys.executable,
+        "-m",
+        "ty",
+        "check",
+        "--project",
+        str(root),
+        "--python",
+        sys.executable,
+        "--error-on-warning",
+        str(consumer),
+    ]
     checked = subprocess.run(command, cwd=root, text=True, capture_output=True, timeout=60)
     assert checked.returncode == 0, checked.stdout + checked.stderr
 
@@ -28,4 +38,5 @@ assert_type(db.distinct_column_values_at_locus("start", "gene", 1, 10), list[Any
                      'db.column_values_at_locus("gene_id", "gene", "1", "ten")\n')
     rejected = subprocess.run(command, cwd=root, text=True, capture_output=True, timeout=60)
     assert rejected.returncode == 1, rejected.stdout + rejected.stderr
-    assert rejected.stdout.count("[arg-type]") == 2, rejected.stdout
+    output = rejected.stdout + rejected.stderr
+    assert output.count("invalid-argument-type") == 2, output

@@ -214,7 +214,7 @@ def build_parser():
     )
 
     release_group = argument_parser.add_argument_group("Ensembl release options")
-    release_group.add_argument(
+    release_action = release_group.add_argument(
         "--release",
         type=parse_release_argument,
         nargs="+",
@@ -225,9 +225,10 @@ def build_parser():
             "(install default=newest supported release for --reference-name, "
             "otherwise for each species)"
         ),
-    ).completer = complete_release
+    )
+    setattr(release_action, "completer", complete_release)
 
-    release_group.add_argument(
+    species_action = release_group.add_argument(
         "--species",
         default=[],
         nargs="+",
@@ -235,7 +236,8 @@ def build_parser():
             "Which species to download Ensembl data for "
             "(default=inferred from --reference-name, otherwise human)"
         ),
-    ).completer = complete_species
+    )
+    setattr(species_action, "completer", complete_species)
 
     release_group.add_argument(
         "--assembly",

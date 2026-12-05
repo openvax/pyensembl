@@ -303,6 +303,6 @@ def memoize(fn):
     def clear_cache(instance):
         instance.__dict__.pop(cache_attribute, None)
 
-    wrapped_fn.clear_cache = clear_cache
-    wrapped_fn.make_cache_key = _memoize_cache_key
+    setattr(wrapped_fn, "clear_cache", clear_cache)
+    setattr(wrapped_fn, "make_cache_key", _memoize_cache_key)
     return wrapped_fn

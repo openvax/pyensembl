@@ -6,6 +6,7 @@ from importlib.resources import files
 import json
 from pathlib import Path
 import re
+from typing import Any
 
 from .assembly import (
     assembly_matches, catalogue, check_accession, normalize_species, numbered_assembly,
@@ -46,7 +47,7 @@ def available_releases(species=None, *, assembly=None, assembly_accession=None,
     selector = assembly_accession or assembly
     if selector is None and species is not None:
         selector = species.which_reference(species.newest_release)
-    rows = []
+    rows: list[dict[str, Any]] = []
     # Pinned rapid-release / non-numbered assemblies (e.g. T2T-CHM13v2.0 / hs1).
     if selector is not None and include_alt is None:
         from .pinned_genomes import lookup_pinned_alias, resolve_pinned_assembly
