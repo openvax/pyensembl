@@ -18,6 +18,7 @@ from weakref import WeakValueDictionary
 import json
 import os
 import shlex
+from typing import Any
 import warnings
 
 from . import annotation_integrity
@@ -160,6 +161,7 @@ class EnsemblRelease(Genome):
         self.server = server
         if include_alt is not None and not isinstance(include_alt, bool):
             raise TypeError("include_alt must be bool")
+        self._resolved: dict[str, Any]
         if _resolved is not None:
             # A serialized selection is a snapshot, not another catalogue query.
             self._resolved = dict(_resolved)
@@ -181,10 +183,11 @@ class EnsemblRelease(Genome):
                     assembly, assembly_accession, provider,
                     infer_historical=infer_historical,
                 )
-                if standard and include_alt is not None:
+                if standard and self.species is not None and include_alt is not None:
                     standard = include_alt == (self.species.dated_reference_name == "GRCh38")
                 selected_reference = (
-                    self.species.dated_reference_name if standard
+                    self.species.dated_reference_name
+                    if standard and self.species is not None
                     else metadata["assembly_accession"]
                 )
                 selected_coverage = (
@@ -195,6 +198,8 @@ class EnsemblRelease(Genome):
                     metadata["provider"], metadata["assembly_accession"], coverage,
                 )
             else:
+                if self.species is None:
+                    raise ValueError("A numbered release requires a known species")
                 if provider is not None or include_alt is not None:
                     raise ValueError("provider/include_alt apply only to dated releases")
                 metadata = numbered_assembly(self.species, release)
@@ -222,6 +227,8 @@ class EnsemblRelease(Genome):
             self.transcript_fasta_urls = [urls.cdna]
             self.protein_fasta_urls = [urls.pep]
         else:
+            if self.species is None:
+                raise ValueError("A numbered release requires a known species")
             genome_fasta_url = make_genome_fasta_url(
                 self.release, self.species, fasta_type=genome_fasta_type,
                 mask=genome_fasta_mask, server=self.server,
@@ -355,6 +362,10 @@ class EnsemblRelease(Genome):
         """Versioned GCA/GCF accession, or None when upstream does not supply it."""
         return self._resolved["metadata"].get("assembly_accession")
 
+    @assembly_accession.setter
+    def assembly_accession(self, value):
+        raise AttributeError("assembly_accession is read-only on EnsemblRelease")
+
     @property
     def provider(self):
         """Dated FTP annotation provider (not its human-readable API label)."""
@@ -477,7 +488,8 @@ class EnsemblRelease(Genome):
             if self.include_alt:
                 command += " --include-alt"
         expected_reference = (
-            self.species.which_reference(self.release) if self._resolved["standard"]
+            self.species.which_reference(self.release)
+            if self._resolved["standard"] and self.species is not None
             else self.assembly_accession
         )
         if self.reference_name != expected_reference:
@@ -532,7 +544,8 @@ class EnsemblRelease(Genome):
                 if self.include_alt:
                     arguments.append("include_alt=True")
             expected_reference = (
-                self.species.which_reference(self.release) if self._resolved["standard"]
+                self.species.which_reference(self.release)
+                if self._resolved["standard"] and self.species is not None
                 else self.assembly_accession
             )
             if self.reference_name != expected_reference:

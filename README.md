@@ -103,7 +103,7 @@ the [API reference](https://openvax.github.io/pyensembl/reference/).
 
 ```sh
 python -m pip install -e '.[dev]'
-./lint.sh   # ruff and mypy
+./lint.sh   # ruff and ty
 ./test.sh   # pytest with coverage
 ./docs.sh   # strict docs build and link checks; needs '.[docs]'
 ```

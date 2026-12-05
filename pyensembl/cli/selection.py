@@ -54,6 +54,8 @@ def select_pinned_genome(args):
                 % (resolved.reference_name, candidate.reference_name)
             )
         resolved = candidate
+    if resolved is None:
+        return None
 
     if args.species:
         expected = find_species_by_name(resolved.species)

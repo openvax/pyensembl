@@ -19,6 +19,7 @@ from os import lstat, remove
 from os.path import isfile, join, lexists
 from pathlib import Path
 import sys
+from typing import TYPE_CHECKING, Any
 import warnings
 
 from datacache import FileValidationError
@@ -68,6 +69,33 @@ def _resolve_genome_attr(name, original, current):
 
 class GenomeFilesMixin:
     """File resolution, cache inspection, download, and index lifecycle for `Genome`."""
+
+    if TYPE_CHECKING:
+        reference_name: Any
+        annotation_name: Any
+        annotation_version: Any
+        _gtf_path_or_url: Any
+        _transcript_fasta_paths_or_urls: Any
+        _protein_fasta_paths_or_urls: Any
+        _genome_fasta: Any
+        _genome_fasta_path_or_url: Any
+        download_cache: Any
+
+        @property
+        def requires_genome_fasta(self) -> bool: ...
+
+        @property
+        def genome_fasta_path(self) -> Any: ...
+
+        def close(self) -> None: ...
+        def clear_cache(self) -> None: ...
+        def download_genome_fasta(
+            self, overwrite: bool = False, show_progress: bool = False
+        ) -> None: ...
+        def index_genome_fasta(
+            self, overwrite: bool = False, show_progress: bool = False
+        ) -> None: ...
+        def contigs(self) -> Any: ...
 
     @property
     def gtf_path_or_url(self):

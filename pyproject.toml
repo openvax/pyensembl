@@ -58,7 +58,7 @@ dev = [
     "pytest-cov",
     "ruff",
     "build",
-    "mypy>=1.18,<3",
+    "ty>=1.1,<2",
     # Only tests import these (test_runtime_types.py, test_timings.py).
     "numpy>=2.0.0,<3.0.0",
     "tinytimer>=0.0.0,<1.0.0",
@@ -87,16 +87,12 @@ target-version = "py311"
 # Ruff 0.16 widened its default rule set; keep the rules this repo has always used.
 select = ["E4", "E7", "E9", "F"]
 
-[tool.mypy]
-python_version = "3.11"
-files = ["pyensembl/normalization.py", "pyensembl/database.py"]
-# Expand the checked surface incrementally; retain inferred types from imports
-# while reporting errors only in the selected modules.
-follow_imports = "silent"
-check_untyped_defs = true
-disallow_incomplete_defs = true
-warn_unused_ignores = true
+[tool.ty.environment]
+python-version = "3.11"
 
-[[tool.mypy.overrides]]
-module = ["datacache.*", "gtfparse.*", "tqdm.*"]
-ignore_missing_imports = true
+[tool.ty.src]
+include = ["pyensembl"]
+
+[tool.ty.rules]
+unused-ignore-comment = "error"
+unused-type-ignore-comment = "error"

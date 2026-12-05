@@ -603,7 +603,10 @@ class PinnedGenome(Genome):
                     with atomic_output(target, "wb") as handle:
                         handle.write(raw)
 
-        merged = Path(self._gtf_path_or_url)
+        gtf_path = self._gtf_path_or_url
+        if gtf_path is None:
+            raise ValueError("Pinned genome is missing merged GTF path")
+        merged = Path(gtf_path)
         expected_merged_size = os.path.getsize(raw_gtf_path) + sum(len(layer) for layer in gtf_layers)
         if overwrite or not merged.is_file() or merged.stat().st_size != expected_merged_size:
             with open(raw_gtf_path, "rb") as source, atomic_output(merged, "wb") as handle:
@@ -694,6 +697,8 @@ class PinnedGenome(Genome):
 
         if self.pinned_assembly.mitochondria:
             merged_path = self._gtf_path_or_url
+            if merged_path is None:
+                raise ValueError("Pinned genome is missing merged GTF path")
             raw_gtf_path = self.download_cache.local_path(self.pinned_assembly.assets["gtf"]["url"])
             inspection = inspect_data_file(merged_path)
             gtf_layers = [

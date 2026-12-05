@@ -189,7 +189,7 @@ def dated_assembly(date, species=None, assembly=None, accession=None, provider=N
         record["provider"] = provider or "ensembl"
     elif selector:
         raise ValueError("Unknown assembly/provider selection %r; use a versioned accession or API discovery" % selector)
-    elif default:
+    elif default and species is not None:
         known = [r for r in all_records if r["assembly_accession"] == default[0]]
         record = dict(known[0]) if known else dict(
             assembly=species.dated_reference_name, assembly_name=None,

@@ -289,7 +289,7 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
     def genome_fasta_path(self):
         """Existing uncompressed DNA path, or None; never downloads data."""
         return (
-            self._genome_fasta.installed_path if self.requires_genome_fasta else None
+            self._genome_fasta.installed_path if self._genome_fasta is not None else None
         )
 
     def genome_fasta_status(self, check=False):
@@ -308,7 +308,7 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
             ``"indexed"``, ``"needs index"``, ``"invalid index"``, or
             ``"missing"``.
         """
-        if not self.requires_genome_fasta:
+        if self._genome_fasta is None:
             return None
         return self._genome_fasta.status(check=check)
 
@@ -322,7 +322,7 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
         missing DNA. This property never downloads missing remote data, but
         the first access may decompress a local gzip file and build its index.
         """
-        if not self.requires_genome_fasta:
+        if self._genome_fasta is None:
             return None
         try:
             return self._genome_fasta.open()
@@ -333,7 +333,7 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
         return "Pass genome_fasta_path_or_url to Genome."
 
     def _require_genome_fasta(self):
-        if not self.requires_genome_fasta:
+        if self._genome_fasta is None:
             raise MissingGenomeFastaError(
                 "No reference DNA configured for %s. %s"
                 % (self, self._genome_fasta_setup_hint())
@@ -483,7 +483,7 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
             self._transcript_sequences.clear_cache()
         if self._protein_sequences is not None:
             self._protein_sequences.clear_cache()
-        if self.requires_genome_fasta:
+        if self._genome_fasta is not None:
             # Readers returned by .fasta remain usable by their holders.
             self._genome_fasta.clear_cache()
 
@@ -491,7 +491,7 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
         """Close resources opened by this genome."""
         if self._db is not None:
             self._db.close()
-        if self.requires_genome_fasta:
+        if self._genome_fasta is not None:
             self._genome_fasta.close()
 
     def __enter__(self):

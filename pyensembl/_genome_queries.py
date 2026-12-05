@@ -13,6 +13,7 @@
 """Private mixin providing gene, transcript, exon, protein, and locus queries for Genome."""
 
 import sys
+from typing import TYPE_CHECKING, Any
 
 from .common import merge_intervals
 from .exon import Exon
@@ -65,6 +66,23 @@ def _resolve_parse_tsl():
 
 class GenomeQueryMixin:
     """Annotation query methods for genes, transcripts, exons, proteins, and loci."""
+
+    if TYPE_CHECKING:
+        _genes: dict[Any, Any]
+        _transcripts: dict[Any, Any]
+        _exons: dict[Any, Any]
+
+        @property
+        def db(self) -> Any: ...
+
+        @property
+        def requires_gtf(self) -> bool: ...
+
+        @property
+        def transcript_sequences(self) -> Any: ...
+
+        @property
+        def protein_sequences(self) -> Any: ...
 
     def _all_feature_values(
         self,

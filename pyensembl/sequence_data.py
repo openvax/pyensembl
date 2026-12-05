@@ -187,6 +187,14 @@ class SequenceData:
         return hash(tuple(sorted(self.fasta_paths)))
 
     def _add_to_fasta_dictionary(self, fasta_dictionary_tmp):
+        if self._fasta_dictionary is None:
+            self._fasta_dictionary = {}
+        if self._stripped_index is None:
+            self._stripped_index = {}
+        if self._versions is None:
+            self._versions = {}
+        if self._version_conflicts is None:
+            self._version_conflicts = {}
         for identifier, sequence in fasta_dictionary_tmp.items():
             if identifier in self._fasta_dictionary:
                 logger.warning(
@@ -308,7 +316,8 @@ class SequenceData:
         if sequence_id in self.fasta_dictionary:
             return sequence_id
         bare, _ = split_versioned_id(sequence_id)
-        installed = {form: self._versions[form] for form in self._versioned_forms(bare)}
+        versions = self._versions or {}
+        installed = {form: versions[form] for form in self._versioned_forms(bare)}
         if bare in self.fasta_dictionary:
             installed[bare] = None
         return match_version(sequence_id, installed)
@@ -316,14 +325,18 @@ class SequenceData:
     def recorded_versions(self, sequence_id):
         """Sorted versions that FASTA headers record for this stable ID."""
         bare, _ = split_versioned_id(sequence_id)
-        return sorted(self._versions[form] for form in self._versioned_forms(bare))
+        _ = self.fasta_dictionary
+        versions = self._versions or {}
+        return sorted(versions[form] for form in self._versioned_forms(bare))
 
     def _versioned_forms(self, bare):
         _ = self.fasta_dictionary  # ensure lazy load
-        if bare in self._version_conflicts:
-            return self._version_conflicts[bare]
-        if bare in self._stripped_index:
-            return [self._stripped_index[bare]]
+        version_conflicts = self._version_conflicts or {}
+        if bare in version_conflicts:
+            return version_conflicts[bare]
+        stripped_index = self._stripped_index or {}
+        if bare in stripped_index:
+            return [stripped_index[bare]]
         return []
 
     def fasta_version(self, sequence_id):
@@ -339,10 +352,12 @@ class SequenceData:
             return None
         # ensure lazy load
         _ = self.fasta_dictionary
-        version = self._versions.get(sequence_id)
+        versions = self._versions or {}
+        version = versions.get(sequence_id)
         if version is not None:
             return version
-        versioned = self._stripped_index.get(sequence_id)
+        stripped_index = self._stripped_index or {}
+        versioned = stripped_index.get(sequence_id)
         if versioned is not None:
-            return self._versions.get(versioned)
+            return versions.get(versioned)
         return None
