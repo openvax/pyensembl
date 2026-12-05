@@ -1185,6 +1185,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pyensembl.Genome.contigs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        contigs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pyensembl.Genome.annotation_sources" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1519,17 +1530,6 @@
     <span class="md-ellipsis">
       
         locus_of_exon_id
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#pyensembl.Genome.contigs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        contigs
       
     </span>
   </a>
@@ -2777,6 +2777,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pyensembl.Genome.contigs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        contigs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pyensembl.Genome.annotation_sources" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3111,17 +3122,6 @@
     <span class="md-ellipsis">
       
         locus_of_exon_id
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#pyensembl.Genome.contigs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        contigs
       
     </span>
   </a>
@@ -4128,12 +4128,10 @@ Preserved on serialization.</p>
   </span>
 
 <a href="#pyensembl.Genome.requires_gtf" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">requires_gtf</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">requires_gtf</span><span class="p">:</span> <span class="nb">bool</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
-
-        <p>Whether this genome is configured with a GTF annotation source.</p>
 
     </div>
 
@@ -4200,60 +4198,10 @@ Preserved on serialization.</p>
   </span>
 
 <a href="#pyensembl.Genome.db" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">db</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">db</span><span class="p">:</span> <span class="n">Any</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
-
-        <p>Lazily constructed <code>Database</code> wrapper for this genome's GTF SQLite index.</p>
-<p>Ensures the configured GTF source is available locally before building
-the <code>Database</code> handle.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><a class="autorefs autorefs-internal" title="Database (pyensembl.database.Database)" href="../data/#pyensembl.Database">Database</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>SQLite database handle for querying annotated features.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="ValueError">ValueError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If no GTF source is configured or its local path cannot be resolved.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
 
     </div>
 
@@ -4272,69 +4220,10 @@ the <code>Database</code> handle.</p>
   </span>
 
 <a href="#pyensembl.Genome.protein_sequences" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">protein_sequences</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">protein_sequences</span><span class="p">:</span> <span class="n">Any</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
-
-        <p>Lazily loaded <code>SequenceData</code> for this genome's protein FASTA files.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><a class="autorefs autorefs-internal" title="SequenceData (pyensembl.sequence_data.SequenceData)" href="../data/#pyensembl.SequenceData">SequenceData</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Sequence dictionary mapping protein IDs to amino acid sequences.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="ValueError">ValueError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If no protein FASTA source is configured.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                  <code>MissingGenomeDataFile</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Subclass of <code>ValueError</code> raised if a configured protein FASTA file
-is not available locally.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
 
     </div>
 
@@ -4353,69 +4242,10 @@ is not available locally.</p>
   </span>
 
 <a href="#pyensembl.Genome.transcript_sequences" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">transcript_sequences</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">transcript_sequences</span><span class="p">:</span> <span class="n">Any</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
-
-        <p>Lazily loaded <code>SequenceData</code> for this genome's transcript FASTA files.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><a class="autorefs autorefs-internal" title="SequenceData (pyensembl.sequence_data.SequenceData)" href="../data/#pyensembl.SequenceData">SequenceData</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Sequence dictionary mapping transcript IDs to cDNA/ncRNA sequences.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="ValueError">ValueError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If no transcript FASTA source is configured.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                  <code>MissingGenomeDataFile</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Subclass of <code>ValueError</code> raised if a configured transcript FASTA
-file is not available locally.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
 
     </div>
 
@@ -4869,6 +4699,27 @@ the first access may decompress a local gzip file and build its index.</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="pyensembl.Genome.contigs" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">contigs</span>
+
+
+<a href="#pyensembl.Genome.contigs" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">contigs</span><span class="p">()</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Returns all contig names for any gene in the genome
+(field called "seqname" in Ensembl GTF files)</p>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 
@@ -6322,27 +6173,6 @@ in the genome.</p>
     <div class="doc doc-contents ">
 
         <p>Given an exon ID returns Locus</p>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="pyensembl.Genome.contigs" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">contigs</span>
-
-
-<a href="#pyensembl.Genome.contigs" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">contigs</span><span class="p">()</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Returns all contig names for any gene in the genome
-(field called "seqname" in Ensembl GTF files)</p>
 
 
     </div>
