@@ -227,3 +227,51 @@ def test_actual_2301_index_finds_previously_unindexed_source_override(tmp_path, 
     finally:
         for path, mode in modes.items():
             path.chmod(mode)
+
+
+def test_read_gtf_streams_without_materializing_full_dataframe(tmp_path, monkeypatch):
+    """Issue #561: fallback scan must stream without calling gtfparse.read_gtf."""
+    import gtfparse
+
+    path = tmp_path / "source.gtf.gz"
+    write_gtf(path, cds='transl_table "5";')
+    monkeypatch.setattr(
+        gtfparse,
+        "read_gtf",
+        lambda *a, **k: pytest.fail("AnnotationGeneticCodes.read_gtf must stream, not call gtfparse.read_gtf"),
+    )
+    reader = AnnotationGeneticCodes(path, path, str(tmp_path))
+    assert reader.get("ENST1") == 5
+
+
+def test_read_gtf_malformed_missing_or_multi_transcript_id_raises(tmp_path):
+    bad_missing = tmp_path / "missing_id.gtf"
+    bad_missing.write_text('MT\ttest\tCDS\t1\t9\t.\t+\t0\tgene_id "g"; transl_table "5";\n')
+    with pytest.raises(ValueError, match="Malformed translation-table declaration"):
+        AnnotationGeneticCodes(bad_missing, bad_missing, str(tmp_path)).get("ENST1")
+
+    bad_multi = tmp_path / "multi_id.gtf"
+    bad_multi.write_text(
+        'MT\ttest\tCDS\t1\t9\t.\t+\t0\tgene_id "g"; transcript_id "T1"; transcript_id "T2"; transl_table "5";\n'
+    )
+    with pytest.raises(ValueError, match="Malformed translation-table declaration"):
+        AnnotationGeneticCodes(bad_multi, bad_multi, str(tmp_path)).get("T1")
+
+
+def test_get_retries_on_concurrent_state_change_then_raises_if_unstable(tmp_path, monkeypatch):
+    """Issue #558: bounded retry when file_state() changes mid-read."""
+    path = tmp_path / "source.gtf"
+    write_gtf(path, cds='transl_table "5";')
+    reader = AnnotationGeneticCodes(path, path, str(tmp_path))
+
+    # Simulate one concurrent index-state transition, then settled state.
+    states = iter([("s1", None), ("s2", "idx1"), ("s2", "idx1"), ("s2", "idx1")])
+    monkeypatch.setattr(reader, "file_state", lambda: next(states))
+    assert reader.get("ENST1") == 5
+
+    # Persistent instability across every retry still raises OSError.
+    reader_unstable = AnnotationGeneticCodes(path, path, str(tmp_path))
+    counter = iter(range(100))
+    monkeypatch.setattr(reader_unstable, "file_state", lambda: (next(counter), None))
+    with pytest.raises(OSError, match="Annotation changed while reading"):
+        reader_unstable.get("ENST1")

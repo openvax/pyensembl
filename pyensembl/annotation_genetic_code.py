@@ -1,6 +1,7 @@
 """Read sparse transcript/CDS genetic-code declarations without cache writes."""
 
 from contextlib import closing
+import gzip
 import json
 from os import fspath
 from os.path import join, isfile, abspath
@@ -16,6 +17,45 @@ from .genetic_code import translation_table
 
 
 _COLUMNS = ("transl_table", "translation_table")
+_COLUMN_BYTES = (b"transl_table", b"translation_table")
+_FEATURE_BYTES = frozenset((b"transcript", b"CDS"))
+_GZIP_MAGIC = b"\x1f\x8b"
+_ATTR_CHUNK_SIZE = 4096
+_MAX_STATE_CHANGE_RETRIES = 3
+
+
+def _open_gtf_binary(path):
+    """Open a plain or gzip-compressed GTF file for streaming binary line reads."""
+    raw = open(path, "rb")
+    try:
+        magic = raw.read(2)
+        raw.seek(0)
+        if magic == _GZIP_MAGIC:
+            return gzip.GzipFile(fileobj=raw, mode="rb")
+    except Exception:
+        raw.close()
+        raise
+    return raw
+
+
+def _consume_attribute_chunk(chunk, result, path):
+    """Parse one bounded batch of GTF attribute strings into ``result``."""
+    from gtfparse.attribute_parsing import expand_attribute_strings
+
+    expanded = expand_attribute_strings(
+        chunk,
+        missing_value=None,
+        usecols=("transcript_id", *_COLUMNS),
+    )
+    ids = expanded.get("transcript_id")
+    col_lists = [expanded.get(column) for column in _COLUMNS]
+    for i in range(len(chunk)):
+        identifier = ids[i] if ids is not None else None
+        values = [col[i] if col is not None else None for col in col_lists]
+        if any(v is not None and str(v).strip() for v in values):
+            if not identifier or "," in str(identifier):
+                raise ValueError("Malformed translation-table declaration in %s" % path)
+        add_translation_table_declarations(result, identifier, values)
 
 
 def add_translation_table_declarations(result, identifier, values):
@@ -95,36 +135,50 @@ class AnnotationGeneticCodes:
             return result
 
     def read_gtf(self):
-        """Read transcript/CDS translation-table declarations directly from the GTF via gtfparse."""
-        # Imported lazily so plain `import pyensembl` does not load pandas/PyArrow.
-        from gtfparse import read_gtf
+        """Stream transcript/CDS translation-table declarations directly from the GTF.
 
-        frame = read_gtf(
-            self.path,
-            result_type="pandas",
-            features={"transcript", "CDS"},
-            usecols=["transcript_id", *_COLUMNS],
-            cast_version_columns=False,
-        )
+        Scans the GTF line-by-line without materializing the full file in
+        PyArrow/pandas (#561). Only ``transcript`` and ``CDS`` lines whose
+        bytes mention ``transl_table`` or ``translation_table`` are parsed.
+        """
         result = {}
-        for row in frame.to_dict("records"):
-            identifier = row.get("transcript_id")
-            values = [row.get(column) for column in _COLUMNS]
-            if any(v is not None and str(v).strip() for v in values):
-                if not identifier or "," in str(identifier):
-                    raise ValueError("Malformed translation-table declaration in %s" % self.path)
-            add_translation_table_declarations(result, identifier, values)
+        chunk = []
+        handle = _open_gtf_binary(self.path)
+        underlying = getattr(handle, "fileobj", None)
+        try:
+            for line in handle:
+                if not line or line[0:1] == b"#":
+                    continue
+                if _COLUMN_BYTES[0] not in line and _COLUMN_BYTES[1] not in line:
+                    continue
+                parts = line.split(b"\t", 8)
+                if len(parts) < 9 or parts[2] not in _FEATURE_BYTES:
+                    continue
+                chunk.append(parts[8].decode("utf-8", errors="replace").strip())
+                if len(chunk) >= _ATTR_CHUNK_SIZE:
+                    _consume_attribute_chunk(chunk, result, self.path)
+                    chunk.clear()
+            if chunk:
+                _consume_attribute_chunk(chunk, result, self.path)
+        finally:
+            handle.close()
+            if underlying is not None:
+                underlying.close()
         return result
 
     def get(self, transcript_id):
-        state = self.file_state()
-        if state != self._state:
+        for _ in range(_MAX_STATE_CHANGE_RETRIES):
+            state = self.file_state()
+            if state == self._state:
+                break
             values = self.read_index()
             if values is None:
                 values = self.read_gtf()
-            if self.file_state() != state:
-                raise OSError("Annotation changed while reading translation-table declarations")
-            self._values, self._state = values, state
+            if self.file_state() == state:
+                self._values, self._state = values, state
+                break
+        else:
+            raise OSError("Annotation changed while reading translation-table declarations")
         codes = set()
         for value in self._values.get(transcript_id, ()):
             if not re.fullmatch(r"[1-9][0-9]*", value):
