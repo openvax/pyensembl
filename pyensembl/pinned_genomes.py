@@ -34,6 +34,7 @@ import re
 from typing import Mapping, Optional
 from weakref import WeakValueDictionary
 
+from datacache import validate_file
 from filelock import FileLock
 
 from .annotation_integrity import AnnotationIntegrityError
@@ -406,18 +407,13 @@ def _packaged_bytes(resource, expected_sha256, expected_size=None):
 
 
 def _validate_pinned_file(path, expected_sha256, expected_size, label):
-    actual_size = os.path.getsize(path)
-    if expected_size is not None and actual_size != int(expected_size):
-        raise AnnotationIntegrityError(
-            "Size mismatch for %s: got %d bytes, expected %d bytes"
-            % (label, actual_size, int(expected_size))
-        )
-    actual_sha256 = file_digest(path, "sha256")
-    if actual_sha256 != expected_sha256:
-        raise AnnotationIntegrityError(
-            "SHA-256 mismatch for %s: got %s, expected %s"
-            % (label, actual_sha256, expected_sha256)
-        )
+    if expected_sha256 is None:
+        raise AnnotationIntegrityError("Missing SHA-256 for %s" % label)
+    try:
+        validate_file(path, expected_sha256=expected_sha256,
+                      expected_size=int(expected_size) if expected_size is not None else None)
+    except ValueError as error:
+        raise AnnotationIntegrityError("Pinned file %s: %s" % (label, error)) from error
 
 
 class PinnedGenome(Genome):

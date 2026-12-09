@@ -243,10 +243,15 @@ def test_pinned_genome_hermetic_install_index_verify_and_roundtrip(tmp_path, mon
 
     # Tampered source path fails SHA-256 verification before caching.
     bad_gtf = tmp_path / "bad.gtf.gz"
-    bad_gtf.write_bytes(b"corrupted")
-    with pytest.raises(AnnotationIntegrityError, match="Size mismatch|SHA-256 mismatch"):
-        genome.download(source_paths={**source_paths, "gtf": bad_gtf})
-    assert genome.installed() is False
+    for content, reason in (
+        (b"corrupted", "size mismatch"),
+        (b"x" * specs["gtf"]["size"], "SHA-256 mismatch"),
+    ):
+        bad_gtf.write_bytes(content)
+        with pytest.raises(AnnotationIntegrityError, match=reason) as caught:
+            genome.download(source_paths={**source_paths, "gtf": bad_gtf})
+        assert specs["gtf"]["url"] in str(caught.value)
+        assert genome.installed() is False
 
     # Valid pinned install + index.
     genome.download(source_paths=source_paths)
