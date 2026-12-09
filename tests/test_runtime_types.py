@@ -93,3 +93,12 @@ def test_locus_query_rejects_invalid_contig_after_cached_integer(database):
     assert database.column_values_at_locus("gene_id", "gene", 1, 1) == ["g"]
     with pytest.raises(TypeError):
         database.column_values_at_locus("gene_id", "gene", 1.0, 1)
+
+
+def test_boolean_chromosomes_do_not_alias_integer_cache_keys():
+    assert normalization.normalize_chromosome(True) == "TRUE"
+    assert normalization.normalize_chromosome(1) == "1"
+    assert normalization.normalize_chromosome(True) == "TRUE"
+    assert normalization.normalize_chromosome(False) == "FALSE"
+    with pytest.raises(ValueError):
+        normalization.normalize_chromosome(0)

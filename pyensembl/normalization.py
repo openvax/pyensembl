@@ -50,6 +50,10 @@ def normalize_chromosome(c: str | int) -> str:
     if not isinstance(c, (str, int)):
         raise TypeError("Chromosome cannot be '%s' : %s" % (c, type(c)))
 
+    # Boolean names are historically accepted, but True and 1 share a dict key.
+    if isinstance(c, bool):
+        c = str(c)
+
     try:
         return NORMALIZE_CHROMOSOME_CACHE[c]
     except KeyError:
