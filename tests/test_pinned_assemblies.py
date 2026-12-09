@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import json
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -232,6 +233,8 @@ def test_reference_name_and_available_releases_integration():
 
 def test_pinned_genome_hermetic_install_index_verify_and_roundtrip(tmp_path, monkeypatch):
     source_paths, specs = _make_mini_rapid_assets(tmp_path / "src")
+    digest = specs["gtf"]["sha256"]
+    specs["gtf"]["sha256"] = digest[:32].upper() + digest[32:]
     _patch_pinned_assets(monkeypatch, specs)
 
     cache_dir = tmp_path / "cache" / "T2T-CHM13v2.0" / "ensembl-rapid2022_07"
@@ -243,13 +246,22 @@ def test_pinned_genome_hermetic_install_index_verify_and_roundtrip(tmp_path, mon
 
     # Tampered source path fails SHA-256 verification before caching.
     bad_gtf = tmp_path / "bad.gtf.gz"
-    bad_gtf.write_bytes(b"corrupted")
-    with pytest.raises(AnnotationIntegrityError, match="Size mismatch|SHA-256 mismatch"):
-        genome.download(source_paths={**source_paths, "gtf": bad_gtf})
-    assert genome.installed() is False
+    for content, reason in (
+        (b"corrupted", "size mismatch"),
+        (b"x" * specs["gtf"]["size"], "SHA-256 mismatch"),
+    ):
+        bad_gtf.write_bytes(content)
+        with pytest.raises(AnnotationIntegrityError, match=reason) as caught:
+            genome.download(source_paths={**source_paths, "gtf": bad_gtf})
+        assert specs["gtf"]["url"] in str(caught.value)
+        assert genome.installed() is False
 
     # Valid pinned install + index.
     genome.download(source_paths=source_paths)
+    raw_gtf = Path(genome.download_cache.local_path(specs["gtf"]["url"]))
+    first_inode = raw_gtf.stat().st_ino
+    genome.download(source_paths=source_paths)
+    assert raw_gtf.stat().st_ino == first_inode
     genome.index()
     assert genome.installed() is True
 

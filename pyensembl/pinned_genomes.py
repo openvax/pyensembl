@@ -34,6 +34,7 @@ import re
 from typing import Mapping, Optional
 from weakref import WeakValueDictionary
 
+from datacache import validate_file
 from filelock import FileLock
 
 from .annotation_integrity import AnnotationIntegrityError
@@ -391,6 +392,10 @@ def mitochondrion_note(contig, reference_name):
     )
 
 
+def _matches_sha256(actual, expected):
+    return isinstance(expected, str) and actual == expected.lower()
+
+
 def _packaged_bytes(resource, expected_sha256, expected_size=None):
     raw = files("pyensembl").joinpath(resource).read_bytes()
     if expected_size is not None and len(raw) != int(expected_size):
@@ -398,7 +403,7 @@ def _packaged_bytes(resource, expected_sha256, expected_size=None):
             "Packaged resource %s has size %d, expected %d" % (resource, len(raw), int(expected_size))
         )
     actual = hashlib.sha256(raw).hexdigest()
-    if actual != expected_sha256:
+    if not _matches_sha256(actual, expected_sha256):
         raise AnnotationIntegrityError(
             "Packaged resource %s has SHA-256 %s, expected %s" % (resource, actual, expected_sha256)
         )
@@ -406,18 +411,13 @@ def _packaged_bytes(resource, expected_sha256, expected_size=None):
 
 
 def _validate_pinned_file(path, expected_sha256, expected_size, label):
-    actual_size = os.path.getsize(path)
-    if expected_size is not None and actual_size != int(expected_size):
-        raise AnnotationIntegrityError(
-            "Size mismatch for %s: got %d bytes, expected %d bytes"
-            % (label, actual_size, int(expected_size))
-        )
-    actual_sha256 = file_digest(path, "sha256")
-    if actual_sha256 != expected_sha256:
-        raise AnnotationIntegrityError(
-            "SHA-256 mismatch for %s: got %s, expected %s"
-            % (label, actual_sha256, expected_sha256)
-        )
+    if expected_sha256 is None:
+        raise AnnotationIntegrityError("Missing SHA-256 for %s" % label)
+    try:
+        validate_file(path, expected_sha256=expected_sha256,
+                      expected_size=int(expected_size) if expected_size is not None else None)
+    except ValueError as error:
+        raise AnnotationIntegrityError("Pinned file %s: %s" % (label, error)) from error
 
 
 class PinnedGenome(Genome):
@@ -567,7 +567,7 @@ class PinnedGenome(Genome):
                 if not src.is_file():
                     raise FileNotFoundError("Pinned %s source path does not exist: %s" % (role, src))
                 validate(str(src))
-                if overwrite or not destination.is_file() or file_digest(str(destination), "sha256") != expected_sha256:
+                if overwrite or not destination.is_file() or not _matches_sha256(file_digest(str(destination), "sha256"), expected_sha256):
                     with open(src, "rb") as reader, atomic_output(destination, "wb") as writer:
                         while chunk := reader.read(1 << 20):
                             writer.write(chunk)
@@ -660,7 +660,7 @@ class PinnedGenome(Genome):
                 result["actual_sha256"] = actual_sha256
                 result["status"] = (
                     "verified"
-                    if actual_size == int(spec["size"]) and actual_sha256 == spec["sha256"]
+                    if actual_size == int(spec["size"]) and _matches_sha256(actual_sha256, spec["sha256"])
                     else "changed"
                 )
             if check_remote:
@@ -688,7 +688,7 @@ class PinnedGenome(Genome):
                     result["actual_sha256"] = actual_sha256
                     result["status"] = (
                         "verified"
-                        if actual_size == int(asset["size"]) and actual_sha256 == asset["sha256"]
+                        if actual_size == int(asset["size"]) and _matches_sha256(actual_sha256, asset["sha256"])
                         else "changed"
                     )
                 if check_remote:
