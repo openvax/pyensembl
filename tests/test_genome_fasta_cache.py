@@ -689,3 +689,110 @@ def test_shared_dna_download_fails_offline_without_creating_partial_cache(
     assert not cache.dna_cache_root().exists()
     assert not genome._genome_fasta.reference_path.exists()
 
+
+def test_concurrent_prepare_waits_for_lock_before_checking_object_identity(
+    shared_cache, monkeypatch
+):
+    """Regression test for #560: a second caller must wait for the object lock
+    rather than running _check_object_identity unlocked while the first
+    installer is between mkdir and object.json publication."""
+    first = release(81)
+    second = release(82)
+    entered_window = threading.Event()
+    release_first = threading.Event()
+    second_waiting_for_lock = threading.Event()
+    original_write_json = cache.write_json
+    original_object_lock = cache._object_lock
+
+    def paused_write_json(path, data):
+        if Path(path).name == "object.json" and not entered_window.is_set():
+            # Simulate an installer that has created the directory (and even a
+            # visible file) before publishing object.json.
+            (Path(path).parent / "partial-visible").write_bytes(b"in-flight")
+            entered_window.set()
+            assert release_first.wait(10)
+            (Path(path).parent / "partial-visible").unlink()
+        return original_write_json(path, data)
+
+    def tracked_object_lock(root, directory, timeout=-1):
+        if entered_window.is_set() and not second_waiting_for_lock.is_set():
+            second_waiting_for_lock.set()
+            release_first.set()
+        return original_object_lock(root, directory, timeout=timeout)
+
+    monkeypatch.setattr(cache, "write_json", paused_write_json)
+    monkeypatch.setattr(cache, "_object_lock", tracked_object_lock)
+
+    errors = []
+
+    def run(genome):
+        try:
+            genome.download_genome_fasta()
+        except Exception as error:
+            errors.append(error)
+
+    t1 = threading.Thread(target=run, args=(first,))
+    t1.start()
+    assert entered_window.wait(10)
+
+    # Start second caller while first is paused inside the lock before
+    # object.json exists. It must reach _object_lock without raising first.
+    t2 = threading.Thread(target=run, args=(second,))
+    t2.start()
+    assert second_waiting_for_lock.wait(10)
+    t1.join(10)
+    t2.join(10)
+    assert not t1.is_alive() and not t2.is_alive()
+    assert not errors, errors
+    assert len(shared_cache) == 1
+    assert first.genome_fasta_path == second.genome_fasta_path
+    assert second.sequence("MT", 1, 4) == "GCTA"
+    first.close()
+    second.close()
+
+
+def test_check_object_identity_orders_visibility_before_reading_manifest(
+    shared_cache, monkeypatch
+):
+    """Regression test for #560: _check_object_identity must check directory
+    visibility before reading object.json so concurrent publication of
+    object.json cannot look like missing manifest + visible files, while
+    unowned visible files still raise."""
+    root = cache.dna_cache_root()
+    identity = {
+        "provider": "ftp.ensembl.org",
+        "species": "homo_sapiens",
+        "assembly": "GCA_000001405.18",
+        "filename": "Homo_sapiens.GRCh38.dna.toplevel.fa.gz",
+        "checksum": [17918, 1],
+        "compressed_size": 42,
+    }
+    directory = cache._object_directory(root, identity)
+    directory.mkdir(parents=True)
+
+    # Empty directory (interrupted before publishing anything) is accepted.
+    cache._check_object_identity(root, directory, identity)
+
+    # Directory with an unowned visible file and no object.json is still rejected.
+    stray = directory / "sequence.fa"
+    stray.write_text(">1\nACGT\n")
+    with pytest.raises(ValueError, match="Conflicting shared genome FASTA identity"):
+        cache._check_object_identity(root, directory, identity)
+    stray.unlink()
+
+    # If object.json appears right as iterdir() runs, reading object.json
+    # afterwards observes the published identity cleanly instead of failing.
+    original_iterdir = Path.iterdir
+    published = []
+
+    def publish_on_iterdir(self):
+        if self == directory and not published:
+            published.append(True)
+            cache.write_json(directory / "object.json", {"identity": identity})
+        return original_iterdir(self)
+
+    monkeypatch.setattr(Path, "iterdir", publish_on_iterdir)
+    cache._check_object_identity(root, directory, identity)
+    assert published == [True]
+
+
