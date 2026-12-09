@@ -104,11 +104,31 @@ def test_legacy_hashed_pickle_is_reused_and_deleted_cleanly(tmp_path, monkeypatc
     "bad_payload",
     [
         b"not gzip bytes",
-        gzip.compress(b"{not valid json"),
-        gzip.compress(json.dumps({"format": "wrong", "version": 1, "sequences": {}}).encode()),
-        gzip.compress(json.dumps({"format": FASTA_INDEX_FORMAT, "version": 99, "sequences": {}}).encode()),
-        gzip.compress(json.dumps({"format": FASTA_INDEX_FORMAT, "version": 1, "sequences": ["not-dict"]}).encode()),
-        gzip.compress(json.dumps({"format": FASTA_INDEX_FORMAT, "version": 1, "sequences": {"k": 123}}).encode()),
+        gzip.compress(b"{not valid json", mtime=0),
+        gzip.compress(
+            json.dumps({"format": "wrong", "version": 1, "sequences": {}}).encode(),
+            mtime=0,
+        ),
+        gzip.compress(
+            json.dumps({"format": FASTA_INDEX_FORMAT, "version": 99, "sequences": {}}).encode(),
+            mtime=0,
+        ),
+        gzip.compress(
+            json.dumps({"format": FASTA_INDEX_FORMAT, "version": 1, "sequences": ["not-dict"]}).encode(),
+            mtime=0,
+        ),
+        gzip.compress(
+            json.dumps({"format": FASTA_INDEX_FORMAT, "version": 1, "sequences": {"k": 123}}).encode(),
+            mtime=0,
+        ),
+    ],
+    ids=[
+        "not-gzip",
+        "invalid-json",
+        "wrong-format",
+        "wrong-version",
+        "non-dict-sequences",
+        "non-str-sequence-value",
     ],
 )
 def test_corrupt_json_cache_is_rejected_and_rebuilt(tmp_path, bad_payload):
