@@ -259,3 +259,10 @@ def test_exon_comparison_with_non_exon_raises_type_error_not_attribute_error():
 
     with assert_raises(TypeError):
         exon == "not an exon"
+
+
+def test_locus_requires_positive_endpoints():
+    for start, end in [(-1, 2), (-6, -1), (1, -1), (0, 1), (1, 0)]:
+        with assert_raises(ValueError, match="using base 1 coordinates"):
+            Locus("1", start, end, "+")
+    assert Locus("1", 1, 1, "+").length == 1

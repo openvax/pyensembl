@@ -44,9 +44,9 @@ class Locus(Serializable):
         start = int(start)
         end = int(end)
 
-        if start == 0:
+        if start <= 0:
             raise ValueError("Expected start > 0 (using base 1 coordinates)")
-        elif end == 0:
+        elif end <= 0:
             raise ValueError("Expected end > 0 (using base 1 coordinates)")
 
         if end < start:
