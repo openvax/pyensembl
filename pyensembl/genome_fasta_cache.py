@@ -292,11 +292,18 @@ def _check_object_identity(root, directory, identity):
         return
     if not directory.is_dir() or (directory / "object.json").is_symlink():
         raise ValueError("Invalid shared genome FASTA object: %s" % directory)
-    state = read_json(directory / "object.json")
-    if state is None and not any(
-        not path.name.startswith(".") for path in directory.iterdir()
-    ):
+    # Check for visible files before reading object.json so a concurrent
+    # installer publishing object.json between the two checks cannot be
+    # observed as missing object.json alongside visible files (#560).
+    try:
+        has_visible_files = any(
+            not path.name.startswith(".") for path in directory.iterdir()
+        )
+    except FileNotFoundError:
+        return
+    if not has_visible_files:
         return  # An interrupted install has not published any files yet.
+    state = read_json(directory / "object.json")
     if not isinstance(state, dict) or state.get("identity") != identity:
         # Keep the full identity authoritative, even if short leaf keys collide.
         raise ValueError("Conflicting shared genome FASTA identity: %s" % directory)
@@ -427,6 +434,9 @@ class SharedGenomeFasta(GenomeFasta):
                 raise ValueError(
                     "Invalid shared genome FASTA reference: %s" % self.reference_path
                 )
+            # Unlocked selection is safe here because _register() writes
+            # reference_path only after object.json and the FASTA payload are
+            # published under the object lock.
             self._select(key, identity)
 
     def _select(self, key, identity):
@@ -461,13 +471,17 @@ class SharedGenomeFasta(GenomeFasta):
             return super().prepare(show_progress=show_progress)
         if self.key is None or self.identity is None or overwrite:
             identity = _remote_identity(self.source)
-            self._select(_identity_key(identity), identity)
-        identity = self.identity
-        if identity is None:
-            raise RuntimeError("Shared genome FASTA identity was not initialized")
-        with _object_lock(self.root, self.directory):
-            # Re-check now that no other installer can write this object.
-            _check_object_identity(self.root, self.directory, identity)
+            key = _identity_key(identity)
+            directory = _object_directory(self.root, identity)
+        else:
+            key = self.key
+            identity = self.identity
+            directory = self.directory
+        with _object_lock(self.root, directory):
+            # Validate path safety and identity under the object lock so a
+            # concurrent installer cannot race between directory creation and
+            # object.json publication, and failed checks never mutate selection.
+            self._select(key, identity)
             if overwrite or self.installed_path is None:
                 self.directory.mkdir(parents=True, exist_ok=True)
                 _remove_staging_files(self.directory)
