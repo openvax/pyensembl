@@ -41,6 +41,13 @@ def test_normalize_chromosome():
         normalize_chromosome(0)
 
 
+def test_locus_rejects_non_positive_coordinates():
+    """Locus enforces one-based positive start and end coordinates (#566)."""
+    for start, end in [(0, 1), (1, 0), (-1, 2), (-6, -1), (-1, 0)]:
+        with assert_raises(ValueError):
+            Locus("1", start, end, "+")
+
+
 def test_locus_overlaps():
     locus = Locus("1", 10, 20, "+")
     assert bool(locus) is True

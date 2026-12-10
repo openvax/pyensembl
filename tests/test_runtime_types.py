@@ -39,6 +39,16 @@ def test_normalization_preserves_accepted_values_and_memoization(value, expected
     assert normalization.normalize_chromosome(value) is first
 
 
+def test_boolean_chromosomes_do_not_alias_integer_cache_keys():
+    """Boolean chromosome inputs must never poison cached integer chromosome keys (#567)."""
+    assert normalization.normalize_chromosome(True) == "TRUE"
+    assert normalization.normalize_chromosome(1) == "1"
+    assert normalization.normalize_chromosome(True) == "TRUE"
+    assert normalization.normalize_chromosome(False) == "FALSE"
+    with pytest.raises(ValueError):
+        normalization.normalize_chromosome(0)
+
+
 @pytest.mark.parametrize("value", [0, "0", ""])
 def test_invalid_chromosome_values_remain_value_errors(value):
     with pytest.raises(ValueError):
