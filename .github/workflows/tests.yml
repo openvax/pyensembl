@@ -43,7 +43,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install .[dev]
+          pip install '.[dev]' pytest-xdist
       - name: Run default linting script
         run: |
           ./lint.sh
@@ -57,22 +57,16 @@ jobs:
           pyensembl install --release 93 --species human
           pyensembl install --release 93 --species mouse
       - name: Run unit tests
+        env:
+          COVERAGE_CORE: ${{ matrix.python-version == '3.14' && 'sysmon' || '' }}
         run: |
-          ./test.sh
+          if [[ "${{ matrix.python-version }}" == "3.14" ]]; then
+            ./test.sh
+          else
+            ./test.sh --no-cov
+          fi
       - name: Check documented tutorial output
         run: python scripts/check_docs_examples.py
       - name: Upload coverage to Coveralls
+        if: matrix.python-version == '3.14'
         uses: coverallsapp/github-action@v2.2.3
-        with:
-          parallel: true
-          flag-name: python-${{ matrix.python-version }}
-
-  coveralls-finish:
-    needs: build
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Finalize Coveralls
-        uses: coverallsapp/github-action@v2.2.3
-        with:
-          parallel-finished: true
