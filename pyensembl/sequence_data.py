@@ -252,7 +252,7 @@ class SequenceData:
                     fasta_dictionary_tmp = cache.load(index_path)
                     if cached_dictionary_lost_versions(fasta_path, fasta_dictionary_tmp):
                         logger.info(
-                            "Rebuilding %s to keep FASTA header versions",
+                            "Rebuilding %s to preserve FASTA identifiers",
                             index_path,
                         )
                     else:
@@ -269,7 +269,12 @@ class SequenceData:
             logger.info("Parsing sequences from FASTA file at %s", fasta_path)
 
             expected_target = cache.target_path(fasta_path, source)
-            fasta_dictionary_tmp = parse_fasta_dictionary(fasta_path, show_progress)
+            try:
+                fasta_dictionary_tmp = parse_fasta_dictionary(fasta_path, show_progress)
+            except (ValueError, OSError):
+                # A failed file must not leave a partially loaded dictionary.
+                self._init_lazy_fields()
+                raise
             if cache.target_path(fasta_path, source) != expected_target:
                 self._init_lazy_fields()
                 raise ValueError("FASTA changed while indexing: %s" % fasta_path)

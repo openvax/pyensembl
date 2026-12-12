@@ -85,3 +85,38 @@ def test_first_fasta_id_empty_file_returns_none(tmp_path):
     empty = tmp_path / "empty.fa"
     empty.write_text("")
     assert first_fasta_id(str(empty)) is None
+
+
+def test_reusing_parser_and_interleaving_iterators_keeps_files_separate(tmp_path):
+    a, b, empty = (tmp_path / name for name in ("a.fa", "b.fa", "empty.fa"))
+    a.write_text(">one\nAAA\n>two\nTTT\n")
+    b.write_text(">three\nCCC\n")
+    empty.write_text("")
+    parser = FastaParser()
+    assert parser.read_file(str(a)) == {"one": "AAA", "two": "TTT"}
+    assert parser.read_file(str(empty)) == {}
+    records = parser.iterate_over_file(str(a))
+    assert next(records) == ("one", "AAA")
+    assert parser.read_file(str(b)) == {"three": "CCC"}
+    assert list(records) == [("two", "TTT")]
+
+
+def test_conflicting_fasta_ids_fail_without_hiding_rows_from_iterator(tmp_path):
+    path = str(tmp_path / "same.fa")
+    (tmp_path / "same.fa").write_text(">same first\nAAA\n>same second\nCCC\n")
+    assert list(FastaParser().iterate_over_file(path)) == [("same", "AAA"), ("same", "CCC")]
+    with pytest.raises(ValueError, match=r"same.*same\.fa"):
+        parse_fasta_dictionary(path)
+    (tmp_path / "same.fa").write_text(">same\nAAA\n>same\nAAA\n")
+    assert parse_fasta_dictionary(path) == {"same": "AAA"}
+
+
+def test_non_gencode_pipe_identifiers_survive_both_readers(tmp_path):
+    path = tmp_path / "pipe.fa"
+    path.write_text(">sp|ID1|ENTRY1 first\nAAA\n>sp|ID2|ENTRY2 second\nCCC\n")
+    expected = {"sp|ID1|ENTRY1": "AAA", "sp|ID2|ENTRY2": "CCC"}
+    assert first_fasta_id(str(path)) == "sp|ID1|ENTRY1"
+    assert list(FastaParser().iterate_over_file(str(path))) == list(expected.items())
+    assert parse_fasta_dictionary(str(path)) == expected
+    assert _parse_header_id(b">ENSMUST000001.3|ENSMUSG000012.4|other") == "ENSMUST000001.3"
+    assert _parse_header_id(b">ENST000001.3|custom|label") == "ENST000001.3|custom|label"

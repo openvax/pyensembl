@@ -114,11 +114,11 @@ def test_legacy_hashed_pickle_is_reused_and_deleted_cleanly(tmp_path, monkeypatc
             mtime=0,
         ),
         gzip.compress(
-            json.dumps({"format": FASTA_INDEX_FORMAT, "version": 1, "sequences": ["not-dict"]}).encode(),
+            json.dumps({"format": FASTA_INDEX_FORMAT, "version": FASTA_INDEX_VERSION, "sequences": ["not-dict"]}).encode(),
             mtime=0,
         ),
         gzip.compress(
-            json.dumps({"format": FASTA_INDEX_FORMAT, "version": 1, "sequences": {"k": 123}}).encode(),
+            json.dumps({"format": FASTA_INDEX_FORMAT, "version": FASTA_INDEX_VERSION, "sequences": {"k": 123}}).encode(),
             mtime=0,
         ),
     ],
@@ -222,3 +222,23 @@ def test_genome_inspect_and_delete_use_json_fasta_cache(tmp_path):
     assert len(deleted) == 1
     assert deleted[0][0].endswith(FASTA_INDEX_SUFFIX)
     assert genome.annotation_status() == "not indexed"
+
+
+def test_pre_fix_index_cannot_hide_a_late_pipe_identifier(tmp_path):
+    path = tmp_path / "source.fa"
+    path.write_text(">one\nAAA\n>sp|ID|ENTRY\nCCC\n")
+    cache = FastaDictionaryCache(tmp_path)
+    index = Path(cache.target_path(str(path)))
+    old = {"format": FASTA_INDEX_FORMAT, "version": 1, "sequences": {"one": "AAA", "sp": "CCC"}}
+    index.write_bytes(gzip.compress(json.dumps(old).encode()))
+    data = SequenceData([str(path)])
+    assert data.fasta_dictionary == {"one": "AAA", "sp|ID|ENTRY": "CCC"}
+
+
+def test_failed_parse_does_not_cache_a_partial_dictionary(tmp_path):
+    path = tmp_path / "conflict.fa"
+    path.write_text(">same\nAAA\n>same\nCCC\n")
+    data = SequenceData([str(path)])
+    for _ in range(2):
+        with pytest.raises(ValueError, match="same"):
+            data.get("same")

@@ -35,7 +35,8 @@ from .fasta import first_fasta_id
 from .versioned_ids import split_versioned_id
 
 FASTA_INDEX_FORMAT = "pyensembl-fasta-dictionary"
-FASTA_INDEX_VERSION = 1
+# Version 1 could collapse pipe-delimited IDs and hide conflicting duplicates.
+FASTA_INDEX_VERSION = 2
 FASTA_INDEX_SUFFIX = ".json.gz"
 LEGACY_FASTA_INDEX_SUFFIX = ".pickle"
 
@@ -290,6 +291,8 @@ def cached_dictionary_lost_versions(fasta_path, fasta_dictionary):
     except (OSError, EOFError, ValueError, zlib.error):
         # An unreadable header cannot prove the cache is stale; keep using it.
         return False
+    if first_id and "|" in first_id and first_id not in fasta_dictionary:
+        return first_id.partition("|")[0] in fasta_dictionary
     bare, version = split_versioned_id(first_id)
     return (
         version is not None
