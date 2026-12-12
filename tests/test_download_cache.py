@@ -1,7 +1,9 @@
 import gzip
 import os
 import stat
+from pathlib import Path
 
+import datacache
 import pytest
 from pytest import raises as assert_raises
 from pyensembl.download_cache import DownloadCache, MissingLocalFile, MissingRemoteFile
@@ -14,6 +16,60 @@ download_cache = DownloadCache(
     annotation_name="__test_annotation",
     copy_local_files_to_cache=False,
 )
+
+
+@pytest.mark.parametrize("kind", ["remote", "direct", "identical", "missing-source"])
+def test_validator_checks_the_file_returned_without_fetching(tmp_path, kind):
+    cache = DownloadCache(
+        "reference", "annotation", cache_directory_path=str(tmp_path / "cache"),
+        copy_local_files_to_cache=kind != "direct",
+    )
+    source = tmp_path / "input"
+    source.write_bytes(b"data")
+    if kind == "remote":
+        location = "https://example.invalid/input"
+        expected = cache.cache_path(location)
+        Path(expected).parent.mkdir(exist_ok=True)
+        Path(expected).write_bytes(b"data")
+    else:
+        location = str(source)
+        expected = cache.download_or_copy_if_necessary(location)
+        if kind == "missing-source":
+            source.unlink()
+    seen = []
+
+    def reject(path):
+        seen.append(path)
+        return False
+
+    with pytest.raises(datacache.FileValidationError):
+        cache.download_or_copy_if_necessary(location, validator=reject)
+    assert seen == [expected]
+
+
+@pytest.mark.parametrize("refresh", [False, True])
+def test_rejected_local_copy_is_never_published(tmp_path, refresh):
+    cache = DownloadCache(
+        "reference", "annotation", cache_directory_path=str(tmp_path / "cache"),
+        copy_local_files_to_cache=True,
+    )
+    source = tmp_path / "input"
+    destination = Path(cache.cache_path(str(source)))
+    if refresh:
+        source.write_bytes(b"original")
+        cache.download_or_copy_if_necessary(str(source))
+    source.write_bytes(b"replacement")
+
+    def reject(path):
+        assert Path(path).read_bytes() == b"replacement"
+        raise ValueError("unexpected contents")
+
+    with pytest.raises(datacache.FileValidationError, match="unexpected contents"):
+        cache.download_or_copy_if_necessary(str(source), overwrite=refresh, validator=reject)
+    if refresh:
+        assert destination.read_bytes() == b"original"
+    else:
+        assert not destination.exists()
 
 
 def test_download_cache_missing_local_file():

@@ -57,9 +57,13 @@ def inspect_data_file(path, empty_files_ok=False):
     return result
 
 
-def _require_available(inspection):
+def _require_available(inspection, validator=None):
     if inspection.status != "available":
         raise inspection.error
+    if validator is not None:
+        from datacache.download import run_validator
+
+        run_validator(validator, inspection.path, inspection.path, "local file")
     return inspection.path
 
 
@@ -407,9 +411,9 @@ class DownloadCache:
                                **({"validator": validator} if validator is not None else {}))
         if inspection.status == "missing":
             raise MissingRemoteFile(url)
-        return _require_available(inspection)
+        return _require_available(inspection, validator)
 
-    def _copy_if_necessary(self, local_path, overwrite, show_progress=False):
+    def _copy_if_necessary(self, local_path, overwrite, show_progress=False, validator=None):
         """
         Return cached path to local file, copying it to the cache if necessary.
         """
@@ -420,28 +424,31 @@ class DownloadCache:
             if not overwrite and cached.status != "missing":
                 _require_available(cached)
                 source = inspect_data_file(local_path)
-                if source.status == "missing":
-                    return cached.path
-                _require_available(source)
-                if same_file_bytes(local_path, cached_path, self.decompress_on_download):
-                    return cached.path
+                if source.status != "missing":
+                    _require_available(source)
+                if source.status == "missing" or same_file_bytes(
+                    local_path, cached_path, self.decompress_on_download
+                ):
+                    return _require_available(cached, validator)
                 overwrite = True
         source = inspect_data_file(local_path)
         if source.status == "missing":
             raise MissingLocalFile(local_path)
-        _require_available(source)
         if not self.copy_local_files_to_cache or local_path == abspath(cached_path):
-            return local_path
+            return _require_available(source, validator)
+        _require_available(source)
         # A refresh must not overwrite another legacy basename's saved bytes.
         cached_path = self.cache_path(local_path)
-        return self._fetch(Path(local_path).as_uri(), cached_path, overwrite, show_progress)
+        return self._fetch(
+            Path(local_path).as_uri(), cached_path, overwrite, show_progress,
+            validator=validator,
+        )
 
     def download_or_copy_if_necessary(
         self, path_or_url, download_if_missing=False, overwrite=False, show_progress=False,
         validator=None,
     ):
         """
-        Download a remote file or copy
         Get the local path to a possibly remote file.
 
         Download if file is missing from the cache directory and
@@ -449,7 +456,7 @@ class DownloadCache:
         both `download_if_missing` and `overwrite` are True.
 
         If the file is on the local file system then return its path, unless
-        self.copy_local_to_cache is True, and then copy it to the cache first.
+        self.copy_local_files_to_cache is True, and then copy it to the cache first.
 
         Parameters
         ----------
@@ -460,6 +467,11 @@ class DownloadCache:
 
         overwrite : bool, optional
             Overwrite existing copy if it exists
+
+        validator : callable, optional
+            Called with the path to the file being returned, or the staged
+            file before a download or copy replaces the cache entry. Raise
+            an exception or return False to reject it with FileValidationError.
         """
         if path_or_url is None or path_or_url == "":
             raise ValueError("Expected non-empty string for path_or_url")
@@ -469,7 +481,7 @@ class DownloadCache:
                 **({"validator": validator} if validator is not None else {}),
             )
         else:
-            return self._copy_if_necessary(path_or_url, overwrite, show_progress)
+            return self._copy_if_necessary(path_or_url, overwrite, show_progress, validator)
 
     def _raise_missing_file_error(self, missing_urls_dict):
         missing_urls = list(missing_urls_dict.values())

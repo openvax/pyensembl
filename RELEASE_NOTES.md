@@ -3,6 +3,11 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.44.15
+
+- Honor `DownloadCache` validators on cache hits and local files. Validate
+  staged copies before replacing a previously cached file (#579).
+
 ## 2.44.14
 
 - Isolate FASTA iterators, keep full non-GENCODE pipe-delimited identifiers,
