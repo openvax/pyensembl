@@ -3279,13 +3279,12 @@ used before source-keyed cache filenames were introduced.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Download a remote file or copy
-Get the local path to a possibly remote file.</p>
+        <p>Get the local path to a possibly remote file.</p>
 <p>Download if file is missing from the cache directory and
 <code>download_if_missing</code> is True. Download even if local file exists if
 both <code>download_if_missing</code> and <code>overwrite</code> are True.</p>
 <p>If the file is on the local file system then return its path, unless
-self.copy_local_to_cache is True, and then copy it to the cache first.</p>
+self.copy_local_files_to_cache is True, and then copy it to the cache first.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3345,6 +3344,24 @@ self.copy_local_to_cache is True, and then copy it to the cache first.</p>
             </td>
             <td>
                   <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>validator</code>
+            </td>
+            <td>
+                  <code><span title="callable">callable</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Called with the path to the file being returned, or the staged
+file before a download or copy replaces the cache entry. Raise
+an exception or return False to reject it with FileValidationError.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>
