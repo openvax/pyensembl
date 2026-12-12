@@ -3,6 +3,12 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.44.14
+
+- Isolate FASTA iterators, keep full non-GENCODE pipe-delimited identifiers,
+  and reject conflicting records with the same ID in one file (#575–#577).
+  Earlier JSON sequence indexes rebuild from the FASTA on next use.
+
 ## 2.43.0
 
 - Deduplicate `pyensembl.cli.help` onto the shared stdlib-only
