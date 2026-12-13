@@ -119,7 +119,9 @@ class Transcript(LocusWithGenome):
         """
         Length of a transcript is the sum of its exon lengths
         """
-        return sum(len(exon) for exon in self.exons)
+        return sum(
+            exon_end - exon_start + 1 for exon_start, exon_end in self.exon_intervals
+        )
 
     def __eq__(self, other):
         return (
@@ -347,9 +349,30 @@ class Transcript(LocusWithGenome):
             feature="exon",
         )
         sorted_intervals = [None] * len(results)
-        for exon_number, start, end in results:
-            sorted_intervals[int(exon_number) - 1] = (start, end)
+        for exon_number_raw, start, end in results:
+            exon_number = int(exon_number_raw)
+            if exon_number < 1 or exon_number > len(sorted_intervals):
+                raise ValueError(
+                    "Invalid exon number: %s (max expected = %d)"
+                    % (exon_number, len(sorted_intervals))
+                )
+            sorted_intervals[exon_number - 1] = (start, end)
         return sorted_intervals
+
+    @cached_property
+    def _exon_unspliced_offsets(self):
+        """Cached ``(unspliced_start, unspliced_end, spliced_start)`` per exon."""
+        ranges = []
+        total_spliced_offset = 0
+        for exon_start, exon_end in self.exon_intervals:
+            exon_unspliced_start, exon_unspliced_end = self.offset_range(
+                exon_start, exon_end
+            )
+            ranges.append(
+                (exon_unspliced_start, exon_unspliced_end, total_spliced_offset)
+            )
+            total_spliced_offset += exon_end - exon_start + 1
+        return tuple(ranges)
 
     def spliced_offset(self, position):
         """
@@ -373,36 +396,17 @@ class Transcript(LocusWithGenome):
 
         # offset from beginning of unspliced transcript (including introns)
         unspliced_offset = self.offset(position)
-        total_spliced_offset = 0
 
         # traverse exons in order of their appearance on the strand
         # Since absolute positions may decrease if on the negative strand,
         # we instead use unspliced offsets to get always increasing indices.
-        #
-        # Example:
-        #
-        # Exon Name:                exon 1                exon 2
-        # Spliced Offset:           123456                789...
-        # Intron vs. Exon: ...iiiiiieeeeeeiiiiiiiiiiiiiiiieeeeeeiiiiiiiiiii...
-        for exon in self.exons:
-            exon_unspliced_start, exon_unspliced_end = self.offset_range(
-                exon.start, exon.end
-            )
-            # If the relative position is not within this exon, keep a running
-            # total of the total exonic length-so-far.
-            #
-            # Otherwise, if the relative position is within an exon, get its
-            # offset into that exon by subtracting the exon"s relative start
-            # position from the relative position. Add that to the total exonic
-            # length-so-far.
+        for (
+            exon_unspliced_start,
+            exon_unspliced_end,
+            total_spliced_offset,
+        ) in self._exon_unspliced_offsets:
             if exon_unspliced_start <= unspliced_offset <= exon_unspliced_end:
-                # all offsets are base 0, can be used as indices into
-                # sequence string
-                exon_offset = unspliced_offset - exon_unspliced_start
-                return total_spliced_offset + exon_offset
-            else:
-                exon_length = len(exon)  # exon_end_position - exon_start_position + 1
-                total_spliced_offset += exon_length
+                return total_spliced_offset + (unspliced_offset - exon_unspliced_start)
         raise ValueError(
             "Couldn't find position %d on any exon of %s" % (position, self.id)
         )

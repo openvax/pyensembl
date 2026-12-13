@@ -215,3 +215,48 @@ def test_BRCA1_201_has_protein_coding_biotype(genome):
         genome,
     )
     eq_(transcript.biotype, "protein_coding")
+
+
+def test_spliced_offset_and_len_use_cached_exon_intervals(monkeypatch):
+    """spliced_offset() and __len__() use memoized exon_intervals without exon_by_id."""
+    import pytest
+
+    # Test both + strand (EGFR-001) and - strand (CTNNBIP1-004) transcripts.
+    plus_tx = ensembl77.transcripts_by_name("EGFR-001")[0]
+    minus_tx = ensembl77.transcript_by_id(CTNNBIP1_004_transcript_id)
+    assert plus_tx.on_forward_strand
+    assert minus_tx.on_backward_strand
+
+    # Materialize expected boundaries before blocking exon_by_id.
+    expected = {}
+    for tx in (plus_tx, minus_tx):
+        exons = tx.exons
+        expected[tx.id] = (
+            sum(len(e) for e in exons),
+            [(e.start, e.end) for e in exons],
+        )
+
+    def fail_exon_by_id(*args, **kwargs):
+        raise AssertionError("spliced_offset/len should not call exon_by_id")
+
+    monkeypatch.setattr(ensembl77, "exon_by_id", fail_exon_by_id)
+
+    for tx in (plus_tx, minus_tx):
+        total_len, bounds = expected[tx.id]
+        assert len(tx) == total_len
+        running = 0
+        for ex_start, ex_end in bounds:
+            if tx.on_forward_strand:
+                assert tx.spliced_offset(ex_start) == running
+                assert tx.spliced_offset(ex_end) == running + (ex_end - ex_start)
+            else:
+                assert tx.spliced_offset(ex_end) == running
+                assert tx.spliced_offset(ex_start) == running + (ex_end - ex_start)
+            running += ex_end - ex_start + 1
+        # Intronic position between first two exons raises ValueError.
+        if tx.on_forward_strand:
+            intronic = bounds[0][1] + 1
+        else:
+            intronic = bounds[0][0] - 1
+        with pytest.raises(ValueError):
+            tx.spliced_offset(intronic)
