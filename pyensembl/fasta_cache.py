@@ -31,7 +31,7 @@ import zlib
 import datacache
 
 from .common import atomic_output, file_digest, file_fingerprint
-from .fasta import first_fasta_id
+from .fasta import iter_fasta_ids
 from .versioned_ids import split_versioned_id
 
 FASTA_INDEX_FORMAT = "pyensembl-fasta-dictionary"
@@ -267,12 +267,13 @@ def save_fasta_dictionary(sequences, path):
 
 
 def cached_dictionary_lost_versions(fasta_path, fasta_dictionary):
-    """Detect whether a cached FASTA dictionary dropped Ensembl header versions.
+    """Detect whether a legacy cached FASTA dictionary lost header versions or pipe suffixes.
 
     PyEnsembl releases prior to 2.10 stripped ``.N`` version suffixes from
-    Ensembl FASTA headers when building pickles. If the first FASTA header
-    carries a versioned ID that is absent from ``fasta_dictionary`` while its
-    bare ID is present, the cache is stale and must be rebuilt.
+    Ensembl FASTA headers, and releases prior to 2.44.14 truncated
+    non-GENCODE pipe-delimited headers at the first ``|``. Scan all headers
+    in ``fasta_path`` so mixed files with an ordinary first header are also
+    detected (#582).
 
     Parameters
     ----------
@@ -284,21 +285,22 @@ def cached_dictionary_lost_versions(fasta_path, fasta_dictionary):
     Returns
     -------
     bool
-        ``True`` if the cache is missing version suffixes present in the FASTA.
+        ``True`` if the cache dropped version suffixes or pipe-delimited fields
+        present in ``fasta_path``.
     """
     try:
-        first_id = first_fasta_id(fasta_path)
+        for header_id in iter_fasta_ids(fasta_path):
+            if not header_id or header_id in fasta_dictionary:
+                continue
+            if "|" in header_id and header_id.partition("|")[0] in fasta_dictionary:
+                return True
+            bare, version = split_versioned_id(header_id)
+            if version is not None and bare in fasta_dictionary:
+                return True
     except (OSError, EOFError, ValueError, zlib.error):
         # An unreadable header cannot prove the cache is stale; keep using it.
         return False
-    if first_id and "|" in first_id and first_id not in fasta_dictionary:
-        return first_id.partition("|")[0] in fasta_dictionary
-    bare, version = split_versioned_id(first_id)
-    return (
-        version is not None
-        and first_id not in fasta_dictionary
-        and bare in fasta_dictionary
-    )
+    return False
 
 
 class FastaDictionaryCache:

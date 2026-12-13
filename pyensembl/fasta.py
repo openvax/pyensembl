@@ -159,10 +159,14 @@ def parse_fasta_dictionary(fasta_path, show_progress=False):
     return parser.read_file(fasta_path, show_progress=show_progress)
 
 
-def first_fasta_id(fasta_path):
-    """Identifier of the first record in a FASTA file, or None if it has none."""
+def iter_fasta_ids(fasta_path):
+    """Yield parsed record identifiers from a FASTA (or gzipped FASTA) file."""
     with open(fasta_path, "rb") as raw, FastaParser()._open(fasta_path, raw) as f:
         for line in f:
             if line.startswith(b">"):
-                return _parse_header_id(line.rstrip())
-    return None
+                yield _parse_header_id(line.rstrip())
+
+
+def first_fasta_id(fasta_path):
+    """Identifier of the first record in a FASTA file, or None if it has none."""
+    return next(iter_fasta_ids(fasta_path), None)

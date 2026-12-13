@@ -28,6 +28,14 @@ version. See [assembly selection](../guides/assembly-selection.md).
 
 ::: pyensembl.species.Species
 
+## Ensembl and GENCODE ID helpers
+
+::: pyensembl.GencodeTranscriptHeader
+
+::: pyensembl.normalize_ensembl_id
+
+::: pyensembl.parse_gencode_fasta_id
+
 ## Pinned rapid-release helpers
 
 ::: pyensembl.pinned_assemblies

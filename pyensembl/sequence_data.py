@@ -22,6 +22,7 @@ from datacache import FileValidationError
 from .fasta import parse_fasta_dictionary
 from .fasta_cache import (  # noqa: F401
     FastaDictionaryCache,
+    LEGACY_FASTA_INDEX_SUFFIX,
     cached_dictionary_lost_versions,
     fasta_index_files,
     fasta_index_path,
@@ -147,6 +148,9 @@ class SequenceData:
         # Maps a bare ENS ID with several versioned FASTA entries -> all of
         # them, so a bare lookup can report the ambiguity
         self._version_conflicts = None
+        # Tracks first source FASTA path per sequence ID so cross-file conflicts
+        # report both source paths (#583).
+        self._sequence_sources = None
 
     def clear_cache(self):
         """Clear parsed sequence data held in memory."""
@@ -186,7 +190,7 @@ class SequenceData:
         # Match equality: ignore path order but retain duplicate counts.
         return hash(tuple(sorted(self.fasta_paths)))
 
-    def _add_to_fasta_dictionary(self, fasta_dictionary_tmp):
+    def _add_to_fasta_dictionary(self, fasta_dictionary_tmp, source_path=None):
         if self._fasta_dictionary is None:
             self._fasta_dictionary = {}
         if self._stripped_index is None:
@@ -195,14 +199,26 @@ class SequenceData:
             self._versions = {}
         if self._version_conflicts is None:
             self._version_conflicts = {}
+        if self._sequence_sources is None:
+            self._sequence_sources = {}
         for identifier, sequence in fasta_dictionary_tmp.items():
             if identifier in self._fasta_dictionary:
+                if self._fasta_dictionary[identifier] != sequence:
+                    first_source = self._sequence_sources.get(identifier, "<unknown>")
+                    current_source = source_path or "<unknown>"
+                    self._init_lazy_fields()
+                    raise ValueError(
+                        "Conflicting sequences for identifier %r across FASTA files %s and %s"
+                        % (identifier, first_source, current_source)
+                    )
                 logger.warning(
-                    "Sequence identifier %s is duplicated in your FASTA files!"
-                    % identifier
+                    "Sequence identifier %s is duplicated in your FASTA files!",
+                    identifier,
                 )
                 continue
             self._fasta_dictionary[identifier] = sequence
+            if source_path is not None:
+                self._sequence_sources[identifier] = source_path
             bare, version = split_versioned_id(identifier)
             if version is not None:
                 if bare in self._stripped_index:
@@ -238,6 +254,7 @@ class SequenceData:
         self._stripped_index = dict()
         self._versions = dict()
         self._version_conflicts = dict()
+        self._sequence_sources = dict()
         for idx, (fasta_path, index_path, directory, source) in enumerate(
             zip(
                 self.fasta_paths,
@@ -250,13 +267,19 @@ class SequenceData:
             if exists(index_path):
                 try:
                     fasta_dictionary_tmp = cache.load(index_path)
-                    if cached_dictionary_lost_versions(fasta_path, fasta_dictionary_tmp):
+                    if index_path.endswith(
+                        LEGACY_FASTA_INDEX_SUFFIX
+                    ) and cached_dictionary_lost_versions(
+                        fasta_path, fasta_dictionary_tmp
+                    ):
                         logger.info(
                             "Rebuilding %s to preserve FASTA identifiers",
                             index_path,
                         )
                     else:
-                        self._add_to_fasta_dictionary(fasta_dictionary_tmp)
+                        self._add_to_fasta_dictionary(
+                            fasta_dictionary_tmp, source_path=fasta_path
+                        )
                         logger.debug(
                             "Loaded sequence dictionary from %s", index_path
                         )
@@ -278,7 +301,7 @@ class SequenceData:
             if cache.target_path(fasta_path, source) != expected_target:
                 self._init_lazy_fields()
                 raise ValueError("FASTA changed while indexing: %s" % fasta_path)
-            self._add_to_fasta_dictionary(fasta_dictionary_tmp)
+            self._add_to_fasta_dictionary(fasta_dictionary_tmp, source_path=fasta_path)
             logger.debug("Saving sequence dictionary to %s", expected_target)
             try:
                 saved_path = cache.save(fasta_dictionary_tmp, fasta_path, source)

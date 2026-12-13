@@ -20,10 +20,141 @@ bare IDs with separate ``*_version`` attributes, while GENCODE GTFs and newer
 Ensembl FASTA headers embed the version in the ID.
 """
 
+from dataclasses import dataclass
 import re
+from typing import Optional
 
 # An Ensembl ID with a version: a plain decimal suffix without leading zeros
 _VERSIONED_ID = re.compile(r"(ENS.*)\.(0|[1-9][0-9]*)")
+# Canonical Ensembl/GENCODE stable ID with optional `.N` version and optional `_PAR_Y` locus suffix
+_ENSEMBL_NORMALIZE_RE = re.compile(
+    r"^(ENS[A-Z]*\d+)(?:\.(?:0|[1-9][0-9]*))?(_PAR_Y)?$"
+)
+_GENCODE_TRANSCRIPT_ID_RE = re.compile(
+    r"^ENS[A-Z]*T\d+(?:\.(?:0|[1-9][0-9]*))?(?:_PAR_Y)?$"
+)
+_GENCODE_GENE_ID_RE = re.compile(
+    r"^ENS[A-Z]*G\d+(?:\.(?:0|[1-9][0-9]*))?(?:_PAR_Y)?$"
+)
+
+
+@dataclass(frozen=True)
+class GencodeTranscriptHeader:
+    """Parsed fields from a pipe-delimited GENCODE transcript FASTA header.
+
+    Parameters
+    ----------
+    transcript_id : str
+        Version-stripped transcript ID with ``_PAR_Y`` preserved.
+    gene_id : str
+        Version-stripped gene ID with ``_PAR_Y`` preserved (or ``""``).
+    gene_name : str, optional
+        Gene symbol (or ``""`` if absent / ``"-"``).
+    transcript_name : str, optional
+        Transcript symbol (or ``""`` if absent / ``"-"``).
+    biotype : str, optional
+        Transcript biotype (or ``""`` if absent / ``"-"``).
+    """
+
+    transcript_id: str
+    gene_id: str
+    gene_name: str = ""
+    transcript_name: str = ""
+    biotype: str = ""
+
+
+def normalize_ensembl_id(identifier: str, *, preserve_par_y: bool = True) -> str:
+    """Strip only the numeric Ensembl/GENCODE version suffix (``.N``).
+
+    Preserves GENCODE's ``_PAR_Y`` pseudoautosomal locus suffix by default so
+    X and Y PAR loci do not collide. Non-Ensembl identifiers (e.g. TAIR
+    ``AT1G01010.1``, RefSeq ``NM_000546.6``, gene symbols) are returned
+    unchanged.
+
+    Parameters
+    ----------
+    identifier : str
+        Candidate Ensembl/GENCODE identifier.
+    preserve_par_y : bool, optional
+        Keep a trailing ``_PAR_Y`` suffix when present (default ``True``).
+
+    Returns
+    -------
+    str
+        Normalized identifier.
+
+    Examples
+    --------
+    >>> normalize_ensembl_id("ENSG00000141510.17")
+    'ENSG00000141510'
+    >>> normalize_ensembl_id("ENSG00000123456.1_PAR_Y")
+    'ENSG00000123456_PAR_Y'
+    >>> normalize_ensembl_id("ENST00000123457.1_PAR_Y")
+    'ENST00000123457_PAR_Y'
+    >>> normalize_ensembl_id("ENSMUST00000059552.12")
+    'ENSMUST00000059552'
+    """
+    if not isinstance(identifier, str):
+        return identifier
+    match = _ENSEMBL_NORMALIZE_RE.fullmatch(identifier)
+    if match is None:
+        return identifier
+    base, par_y = match.group(1), match.group(2)
+    if par_y and preserve_par_y:
+        return base + par_y
+    return base
+
+
+def _clean_gencode_field(value: str) -> str:
+    value = value.strip()
+    return "" if value in ("", "-") else value
+
+
+def parse_gencode_fasta_id(identifier: str) -> Optional[GencodeTranscriptHeader]:
+    """Parse a pipe-delimited GENCODE transcript FASTA target ID.
+
+    Accepts standard GENCODE transcript FASTA headers such as
+    ``ENST00000269305.9|ENSG00000141510.17|...|...|TP53-201|TP53|2579|protein_coding|``
+    (with or without a leading ``>``), stripping numeric ``.N`` versions while
+    preserving ``_PAR_Y`` on both transcript and gene IDs.
+
+    Parameters
+    ----------
+    identifier : str
+        Candidate FASTA target identifier or header line.
+
+    Returns
+    -------
+    GencodeTranscriptHeader or None
+        Parsed header fields, or ``None`` if ``identifier`` is not a GENCODE
+        pipe-delimited transcript header.
+    """
+    if not isinstance(identifier, str) or "|" not in identifier:
+        return None
+    token = identifier.strip()
+    if token.startswith(">"):
+        token = token[1:].strip()
+    token = token.split(None, 1)[0] if token else ""
+    parts = token.split("|")
+    if len(parts) < 2:
+        return None
+    raw_tx, raw_gene = parts[0], parts[1]
+    if not _GENCODE_TRANSCRIPT_ID_RE.fullmatch(raw_tx):
+        return None
+    if raw_gene and not _GENCODE_GENE_ID_RE.fullmatch(raw_gene):
+        return None
+    transcript_id = normalize_ensembl_id(raw_tx, preserve_par_y=True)
+    gene_id = normalize_ensembl_id(raw_gene, preserve_par_y=True) if raw_gene else ""
+    transcript_name = _clean_gencode_field(parts[4]) if len(parts) > 4 else ""
+    gene_name = _clean_gencode_field(parts[5]) if len(parts) > 5 else ""
+    biotype = _clean_gencode_field(parts[7]) if len(parts) > 7 else ""
+    return GencodeTranscriptHeader(
+        transcript_id=transcript_id,
+        gene_id=gene_id,
+        gene_name=gene_name,
+        transcript_name=transcript_name,
+        biotype=biotype,
+    )
 
 
 def split_versioned_id(identifier):
