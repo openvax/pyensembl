@@ -1098,6 +1098,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#2450" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.45.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#24416" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1658,6 +1669,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#2450" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.45.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#24416" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2142,6 +2164,19 @@
 <h1 id="release-notes">Release notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <p>Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as <a href="https://github.com/openvax/pyensembl/tags">Git tags</a>.</p>
+<h2 id="2450">2.45.0<a class="headerlink" href="#2450" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Scan all FASTA headers when validating legacy <code>.pickle</code> caches so mixed files
+  with pipe-delimited or versioned IDs after an ordinary first header rebuild
+  into the current versioned <code>.json.gz</code> format, while keeping current <code>.json.gz</code>
+  loads fast (#582).</li>
+<li>Reject conflicting sequences for duplicate identifiers across multiple FASTA
+  files in <code>SequenceData</code> with both source paths in the error, while keeping
+  identical repeats accepted and order-independent (#583).</li>
+<li>Add canonical Ensembl/GENCODE ID helpers (<code>normalize_ensembl_id</code>,
+  <code>parse_gencode_fasta_id</code>, <code>GencodeTranscriptHeader</code>) preserving <code>_PAR_Y</code> and
+  bulk <code>Genome.transcript_to_gene_map()</code> (#585).</li>
+</ul>
 <h2 id="24416">2.44.16<a class="headerlink" href="#24416" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Compute <code>Transcript.spliced_offset()</code> and <code>Transcript.__len__()</code> from cached

@@ -1900,6 +1900,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pyensembl.Genome.transcript_to_gene_map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        transcript_to_gene_map
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pyensembl.Genome.genetic_code" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3492,6 +3503,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pyensembl.Genome.transcript_to_gene_map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        transcript_to_gene_map
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pyensembl.Genome.genetic_code" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3696,6 +3718,10 @@ or names instead of objects.</p>
 <tr>
 <td><a href="#pyensembl.Genome.transcript_by_protein_id"><code>transcript_by_protein_id</code></a></td>
 <td>The transcript encoding a protein</td>
+</tr>
+<tr>
+<td><a href="#pyensembl.Genome.transcript_to_gene_map"><code>transcript_to_gene_map</code></a></td>
+<td>Bulk <code>{transcript_id: (gene_id, gene_name)}</code> map in one SQLite query</td>
 </tr>
 </tbody>
 </table>
@@ -7855,6 +7881,85 @@ must match this annotation's version.</p>
 
         <p>What are all the protein IDs
 (optionally restrict to a given chromosome and/or strand)</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="pyensembl.Genome.transcript_to_gene_map" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">transcript_to_gene_map</span>
+
+
+<a href="#pyensembl.Genome.transcript_to_gene_map" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">transcript_to_gene_map</span><span class="p">(</span><span class="n">transcript_ids</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return <code>{normalized_transcript_id: (gene_id, gene_name)}</code> in one SQLite query.</p>
+<p>All Ensembl/GENCODE transcript and gene IDs are normalized with
+:func:<code>~pyensembl.normalize_ensembl_id</code> (stripping numeric <code>.N</code>
+versions while preserving <code>_PAR_Y</code>). Results are cached on the
+:class:<code>Genome</code> instance and cleared by :meth:<code>clear_cache</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>transcript_ids</code>
+            </td>
+            <td>
+                  <code>iterable of str</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When provided, restrict the returned mapping to entries matching
+these (version-stripped, <code>_PAR_Y</code>-aware) transcript IDs.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>dict of str to tuple of (str, str)</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Mapping from normalized transcript ID to <code>(gene_id, gene_name)</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
