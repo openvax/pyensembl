@@ -1098,6 +1098,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#24416" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.44.16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#24415" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1647,6 +1658,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#24416" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.44.16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#24415" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2120,6 +2142,12 @@
 <h1 id="release-notes">Release notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <p>Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as <a href="https://github.com/openvax/pyensembl/tags">Git tags</a>.</p>
+<h2 id="24416">2.44.16<a class="headerlink" href="#24416" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Compute <code>Transcript.spliced_offset()</code> and <code>Transcript.__len__()</code> from cached
+  <code>exon_intervals</code> rather than rebuilding <code>Transcript.exons</code> via SQLite on every
+  call (#581).</li>
+</ul>
 <h2 id="24415">2.44.15<a class="headerlink" href="#24415" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Honor <code>DownloadCache</code> validators on cache hits and local files. Validate
