@@ -3,6 +3,12 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.44.16
+
+- Compute `Transcript.spliced_offset()` and `Transcript.__len__()` from cached
+  `exon_intervals` rather than rebuilding `Transcript.exons` via SQLite on every
+  call (#581).
+
 ## 2.44.15
 
 - Honor `DownloadCache` validators on cache hits and local files. Validate
