@@ -34,6 +34,7 @@ or names instead of objects.
 | [`nearest_transcript`](#pyensembl.Genome.nearest_transcript) | `(distance, Transcript)` for the closest transcript |
 | [`transcripts`](#pyensembl.Genome.transcripts) | All transcripts, filtered by contig, strand or biotype |
 | [`transcript_by_protein_id`](#pyensembl.Genome.transcript_by_protein_id) | The transcript encoding a protein |
+| [`transcript_to_gene_map`](#pyensembl.Genome.transcript_to_gene_map) | Bulk `{transcript_id: (gene_id, gene_name)}` map in one SQLite query |
 
 `transcript_ids`, `transcript_ids_of_gene_id`, `transcript_ids_at_locus` and
 similar methods return IDs or names. A gene's transcripts are also available as
