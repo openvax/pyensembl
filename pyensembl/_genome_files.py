@@ -139,6 +139,7 @@ class GenomeFilesMixin:
         self._genes = {}
         self._transcripts = {}
         self._exons = {}
+        self._transcript_to_gene_map = None
 
     def _get_cached_path(
         self,

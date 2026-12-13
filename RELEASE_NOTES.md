@@ -3,6 +3,19 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.45.0
+
+- Scan all FASTA headers when validating legacy `.pickle` caches so mixed files
+  with pipe-delimited or versioned IDs after an ordinary first header rebuild
+  into the current versioned `.json.gz` format, while keeping current `.json.gz`
+  loads fast (#582).
+- Reject conflicting sequences for duplicate identifiers across multiple FASTA
+  files in `SequenceData` with both source paths in the error, while keeping
+  identical repeats accepted and order-independent (#583).
+- Add canonical Ensembl/GENCODE ID helpers (`normalize_ensembl_id`,
+  `parse_gencode_fasta_id`, `GencodeTranscriptHeader`) preserving `_PAR_Y` and
+  bulk `Genome.transcript_to_gene_map()` (#585).
+
 ## 2.44.16
 
 - Compute `Transcript.spliced_offset()` and `Transcript.__len__()` from cached

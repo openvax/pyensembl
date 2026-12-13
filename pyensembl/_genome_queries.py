@@ -12,8 +12,9 @@
 
 """Private mixin providing gene, transcript, exon, protein, and locus queries for Genome."""
 
+from collections.abc import Iterable
 import sys
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
 from .common import merge_intervals
 from .exon import Exon
@@ -26,7 +27,7 @@ from .gene_name_aliases import (
 from .normalization import normalize_chromosome, normalize_strand
 from .search import find_nearest_locus
 from .transcript import Transcript
-from .versioned_ids import match_version, split_versioned_id
+from .versioned_ids import match_version, normalize_ensembl_id, split_versioned_id
 
 
 def parse_transcript_support_level(value):
@@ -71,6 +72,7 @@ class GenomeQueryMixin:
         _genes: dict[Any, Any]
         _transcripts: dict[Any, Any]
         _exons: dict[Any, Any]
+        _transcript_to_gene_map: Optional[dict[str, tuple[str, str]]]
 
         @property
         def db(self) -> Any: ...
@@ -1225,3 +1227,74 @@ class GenomeQueryMixin:
         )
         # drop None values
         return [protein_id for protein_id in protein_ids if protein_id]
+
+    def transcript_to_gene_map(
+        self,
+        transcript_ids: Optional[Iterable[str]] = None,
+    ) -> dict[str, tuple[str, str]]:
+        """Return ``{normalized_transcript_id: (gene_id, gene_name)}`` in one SQLite query.
+
+        All Ensembl/GENCODE transcript and gene IDs are normalized with
+        :func:`~pyensembl.normalize_ensembl_id` (stripping numeric ``.N``
+        versions while preserving ``_PAR_Y``). Results are cached on the
+        :class:`Genome` instance and cleared by :meth:`clear_cache`.
+
+        Parameters
+        ----------
+        transcript_ids : iterable of str, optional
+            When provided, restrict the returned mapping to entries matching
+            these (version-stripped, ``_PAR_Y``-aware) transcript IDs.
+
+        Returns
+        -------
+        dict of str to tuple of (str, str)
+            Mapping from normalized transcript ID to ``(gene_id, gene_name)``.
+        """
+        full_map = getattr(self, "_transcript_to_gene_map", None)
+        if full_map is None:
+            full_map = {}
+            if self.db.column_exists("transcript", "transcript_id") and self.db.column_exists(
+                "transcript", "gene_id"
+            ):
+                has_gene_name = self.db.column_exists("transcript", "gene_name")
+                if has_gene_name:
+                    rows = self.db.run_sql_query(
+                        "SELECT transcript_id, gene_id, gene_name FROM transcript"
+                    )
+                    for tx_id, gene_id, gene_name in rows:
+                        if not tx_id:
+                            continue
+                        norm_tx = normalize_ensembl_id(tx_id, preserve_par_y=True)
+                        norm_gene = (
+                            normalize_ensembl_id(gene_id, preserve_par_y=True)
+                            if gene_id
+                            else ""
+                        )
+                        full_map[norm_tx] = (norm_gene, gene_name or "")
+                else:
+                    rows = self.db.run_sql_query(
+                        "SELECT transcript_id, gene_id FROM transcript"
+                    )
+                    for tx_id, gene_id in rows:
+                        if not tx_id:
+                            continue
+                        norm_tx = normalize_ensembl_id(tx_id, preserve_par_y=True)
+                        norm_gene = (
+                            normalize_ensembl_id(gene_id, preserve_par_y=True)
+                            if gene_id
+                            else ""
+                        )
+                        full_map[norm_tx] = (norm_gene, "")
+            self._transcript_to_gene_map = full_map
+
+        if transcript_ids is None:
+            return dict(full_map)
+        result: dict[str, tuple[str, str]] = {}
+        for raw_tid in transcript_ids:
+            if not raw_tid:
+                continue
+            norm_tid = normalize_ensembl_id(raw_tid, preserve_par_y=True)
+            entry = full_map.get(norm_tid)
+            if entry is not None:
+                result[norm_tid] = entry
+        return result

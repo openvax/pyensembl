@@ -74,6 +74,11 @@ if TYPE_CHECKING:
     from .sequence_data import SequenceData
     from .species import find_species_by_name, check_species_object, normalize_species_name
     from .transcript import Transcript
+    from .versioned_ids import (
+        GencodeTranscriptHeader,
+        normalize_ensembl_id,
+        parse_gencode_fasta_id,
+    )
 
 # Per the Python logging HOWTO ("Configuring Logging for a Library"), attach a
 # no-op handler to the package logger so that library usage neither emits log
@@ -131,6 +136,9 @@ EXPORT_MODULES = {
     "check_species_object": "species",
     "normalize_species_name": "species",
     "Transcript": "transcript",
+    "GencodeTranscriptHeader": "versioned_ids",
+    "normalize_ensembl_id": "versioned_ids",
+    "parse_gencode_fasta_id": "versioned_ids",
 }
 
 __all__ = [
@@ -181,6 +189,9 @@ __all__ = [
     "ensembl_grch36",
     "ensembl_grch37",
     "ensembl_grch38",
+    "GencodeTranscriptHeader",
+    "normalize_ensembl_id",
+    "parse_gencode_fasta_id",
 ]
 
 

@@ -476,6 +476,7 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
         self._genes.clear()
         self._transcripts.clear()
         self._exons.clear()
+        self._transcript_to_gene_map = None
         self._annotation_genetic_codes = None
         if self._db is not None:
             self._db.clear_cache()
