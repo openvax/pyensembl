@@ -13,7 +13,7 @@ from pyensembl.sqlite_helpers import (
     db_from_dataframes_with_absolute_path,
 )
 from pyensembl.sqlite_table import DatabaseTable
-from ._sqlite_test_helpers import db_from_dataframe
+from .sqlite_test_helpers import db_from_dataframe
 
 
 def index_columns(connection, table_name):

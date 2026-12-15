@@ -20,7 +20,7 @@ from pyensembl.sqlite_helpers import (
     db_from_dataframes_with_absolute_path,
 )
 from pyensembl.sqlite_table import DatabaseTable
-from ._sqlite_test_helpers import db_from_dataframe, db_from_dataframes
+from .sqlite_test_helpers import db_from_dataframe, db_from_dataframes
 
 
 @pytest.mark.parametrize("dtype", ["int8", "int32", "int64", "uint32", "Int64", "boolean"])

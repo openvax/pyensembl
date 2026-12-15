@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from pyensembl.sqlite_types import db_type
-from ._sqlite_test_helpers import db_from_dataframe
+from .sqlite_test_helpers import db_from_dataframe
 
 
 def test_db_types():

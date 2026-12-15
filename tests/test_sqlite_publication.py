@@ -14,7 +14,7 @@ from datacache import filesystem
 
 from pyensembl.sqlite_helpers import create_cached_db
 from pyensembl.sqlite_table import DatabaseTable
-from ._sqlite_test_helpers import db_from_dataframe
+from .sqlite_test_helpers import db_from_dataframe
 
 
 def no_links(*args, **kwargs):

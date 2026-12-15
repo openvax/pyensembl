@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 
 from pyensembl.sqlite_helpers import connect_if_correct_version
-from ._sqlite_test_helpers import db_from_dataframe
+from .sqlite_test_helpers import db_from_dataframe
 
 
 @pytest.mark.parametrize("target_kind", ["relative", "absolute", "chain", "parent"])
