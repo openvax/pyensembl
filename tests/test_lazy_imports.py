@@ -17,9 +17,10 @@ REPOSITORY = Path(pyensembl.__file__).resolve().parents[1]
 # load no heavy runtime or download/database submodules.
 HEAVY_MODULES = (
     "pandas", "numpy", "pyarrow", "polars", "gtfparse", "pyfaidx", "sqlite3",
-    "datacache.download", "datacache.cache", "datacache.database_helpers",
+    "datacache.download", "datacache.cache",
     "requests", "filelock", "serializable", "urllib.request", "http.client",
-    "pyensembl.database", "pyensembl.genome", "pyensembl.ensembl_release",
+    "pyensembl.database", "pyensembl.sqlite_database", "pyensembl.sqlite_helpers",
+    "pyensembl.sqlite_table", "pyensembl.genome", "pyensembl.ensembl_release",
     "pyensembl.download_cache", "pyensembl.reference_name", "pyensembl.species",
     "pyensembl.sequence_data", "pyensembl.fasta_cache",
     "pyensembl.genome_fasta", "pyensembl.genome_fasta_cache",
