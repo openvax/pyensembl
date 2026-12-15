@@ -23,6 +23,7 @@ from typing import Any
 
 import datacache
 
+from . import sqlite_helpers
 from .common import file_digest, file_fingerprint, memoize
 from .normalization import normalize_chromosome, normalize_strand
 from .locus import Locus
@@ -127,11 +128,12 @@ def annotation_db_filename(gtf_path, source):
 def is_complete_database(path, gtf_path=None, source=None):
     """Whether a GTF database finished building; reads without writing.
 
-    datacache stores the schema version last, marking a complete build. When
-    given a local source, also compare its recorded identity without hashing.
+    The SQLite builder stores the schema version last, marking a complete
+    build. When given a local source, also compare its recorded identity
+    without hashing.
     """
     try:
-        connection = datacache.connect_if_correct_version(
+        connection = sqlite_helpers.connect_if_correct_version(
             path, DATABASE_SCHEMA_VERSION, read_only=True
         )
     except (sqlite3.Error, OSError, ValueError):
@@ -413,7 +415,7 @@ class Database:
                 all_index_groups, primary_key, df_subset
             )
 
-        self._connection = datacache.db_from_dataframes_with_absolute_path(
+        self._connection = sqlite_helpers.db_from_dataframes_with_absolute_path(
             db_path=self.local_db_path,
             table_names_to_dataframes=dataframes,
             table_names_to_primary_keys=primary_keys,
@@ -461,9 +463,9 @@ class Database:
             self.clear_cache()
         if self._connection is None:
             if exists(self.local_db_path):
-                # Version metadata is written last by datacache, so a matching
-                # schema version also confirms that table population completed.
-                self._connection = datacache.connect_if_correct_version(
+                # Version metadata is written last, so a matching schema
+                # version also confirms that table population completed.
+                self._connection = sqlite_helpers.connect_if_correct_version(
                     self.local_db_path, DATABASE_SCHEMA_VERSION
                 )
                 if self._connection is not None and "://" not in self.source:

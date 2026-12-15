@@ -7,8 +7,7 @@ from os import fspath
 from os.path import join, isfile, abspath
 import re
 
-import datacache
-
+from . import sqlite_helpers
 from .common import file_fingerprint
 from .database import (
     DATABASE_SCHEMA_VERSION, GENETIC_CODE_SOURCE_TABLE, annotation_db_filename,
@@ -100,7 +99,7 @@ class AnnotationGeneticCodes:
         """Read sparse transcript/CDS translation-table declarations from SQLite, or None if unavailable."""
         if not isfile(self.index):
             return None
-        connection = datacache.connect_if_correct_version(
+        connection = sqlite_helpers.connect_if_correct_version(
             self.index, DATABASE_SCHEMA_VERSION, read_only=True,
         )
         if connection is None:

@@ -175,7 +175,8 @@ def test_default_logging_is_concise_and_on_stderr(cli_logging, capsys):
     progress = logging.getLogger("pyensembl.progress_test")
     progress.info("Installing human GRCh38 release 81")
     progress.debug("hidden detail")
-    logging.getLogger("datacache.database").info('Running sqlite query: "CREATE TABLE"')
+    logging.getLogger("pyensembl.sqlite_database").debug('Running sqlite query: "CREATE TABLE"')
+    logging.getLogger("datacache.download").info("Downloading file")
     logging.getLogger("datacache.download").warning("slow server")
     output = capsys.readouterr()
     assert output.out == ""
@@ -184,10 +185,12 @@ def test_default_logging_is_concise_and_on_stderr(cli_logging, capsys):
         "warning: slow server",
     ]
     logging_config.configure_logging(verbose=True)  # Replaces, not duplicates, output.
-    logging.getLogger("datacache.database").info("Running sqlite query")
+    logging.getLogger("pyensembl.sqlite_database").debug("Running sqlite query")
+    logging.getLogger("datacache.download").info("Downloading file")
     lines = capsys.readouterr().err.splitlines()
-    assert len(lines) == 1
-    assert lines[0].endswith("datacache.database INFO: Running sqlite query")
+    assert len(lines) == 2
+    assert lines[0].endswith("pyensembl.sqlite_database DEBUG: Running sqlite query")
+    assert lines[1].endswith("datacache.download INFO: Downloading file")
 
 
 def test_messages_print_once_when_the_host_configured_logging(cli_logging, capsys):

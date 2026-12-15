@@ -11,7 +11,7 @@ recursive-include scripts *.py
 # Keep source-archive tests runnable; list fixtures explicitly to exclude
 # developer-local data and generated databases, pickles and FASTA indexes.
 include lint.sh test.sh lint-and-test.sh
-include tests/__init__.py tests/common.py tests/data.py
+include tests/__init__.py tests/common.py tests/data.py tests/sqlite_test_helpers.py
 include tests/data/arabidopsis.tair10.partial.cdna.fa
 include tests/data/arabidopsis.tair10.partial.gtf
 include tests/data/assembly_metadata/arabidopsis_thaliana-63.json

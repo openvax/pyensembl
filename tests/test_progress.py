@@ -7,7 +7,7 @@ import sys
 import datacache
 
 from pyensembl import EnsemblRelease, Genome
-from pyensembl import genome_fasta
+from pyensembl import genome_fasta, sqlite_helpers
 from pyensembl.cli import install
 from pyensembl.fasta import parse_fasta_dictionary
 from .test_cli_output import install_arguments
@@ -21,16 +21,20 @@ GTF = (
 
 
 def record_progress(monkeypatch):
-    """Record show_progress passed to datacache, keeping test output quiet."""
+    """Record show_progress passed to download and SQLite builders, keeping test output quiet."""
     seen = []
-    for name in ("fetch_file", "db_from_dataframes_with_absolute_path"):
-        real = getattr(datacache, name)
+    targets = (
+        (datacache, "fetch_file"),
+        (sqlite_helpers, "db_from_dataframes_with_absolute_path"),
+    )
+    for module, name in targets:
+        real = getattr(module, name)
 
         def spy(*args, _real=real, _name=name, show_progress=False, **kwargs):
             seen.append((_name, show_progress))
             return _real(*args, **kwargs)
 
-        monkeypatch.setattr(datacache, name, spy)
+        monkeypatch.setattr(module, name, spy)
     return seen
 
 
