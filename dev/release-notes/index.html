@@ -1098,6 +1098,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#2462" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.46.2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2450" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1669,6 +1680,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#2462" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.46.2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2450" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2164,6 +2186,13 @@
 <h1 id="release-notes">Release notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <p>Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as <a href="https://github.com/openvax/pyensembl/tags">Git tags</a>.</p>
+<h2 id="2462">2.46.2<a class="headerlink" href="#2462" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Preserve GENCODE's <code>_PAR_Y</code> locus suffix across <code>split_versioned_id</code>,
+  <code>Database.installed_versions</code>, <code>SequenceData</code>, and versioned ID formatting so
+  normalized <code>_PAR_Y</code> IDs round-trip cleanly into <code>Genome</code>, <code>Database</code>, and
+  sequence lookups while remaining distinct from X-chromosome loci (#589).</li>
+</ul>
 <h2 id="2450">2.45.0<a class="headerlink" href="#2450" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Scan all FASTA headers when validating legacy <code>.pickle</code> caches so mixed files
