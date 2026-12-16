@@ -3,6 +3,13 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.46.2
+
+- Preserve GENCODE's `_PAR_Y` locus suffix across `split_versioned_id`,
+  `Database.installed_versions`, `SequenceData`, and versioned ID formatting so
+  normalized `_PAR_Y` IDs round-trip cleanly into `Genome`, `Database`, and
+  sequence lookups while remaining distinct from X-chromosome loci (#589).
+
 ## 2.45.0
 
 - Scan all FASTA headers when validating legacy `.pickle` caches so mixed files

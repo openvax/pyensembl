@@ -27,7 +27,12 @@ from .gene_name_aliases import (
 from .normalization import normalize_chromosome, normalize_strand
 from .search import find_nearest_locus
 from .transcript import Transcript
-from .versioned_ids import match_version, normalize_ensembl_id, split_versioned_id
+from .versioned_ids import (
+    format_versioned_id,
+    match_version,
+    normalize_ensembl_id,
+    split_versioned_id,
+)
 
 
 def parse_transcript_support_level(value):
@@ -163,7 +168,7 @@ class GenomeQueryMixin:
             if gtf_id is not None and installed[gtf_id] is not None:
                 sequence_id = bare
                 if fasta_versions:
-                    sequence_id = "%s.%d" % (bare, installed[gtf_id])
+                    sequence_id = format_versioned_id(bare, installed[gtf_id])
         stored_id = sequences.stored_id(sequence_id)
         return None if stored_id is None else sequences.get(stored_id)
 
