@@ -24,8 +24,11 @@ from dataclasses import dataclass
 import re
 from typing import Optional
 
-# An Ensembl ID with a version: a plain decimal suffix without leading zeros
-_VERSIONED_ID = re.compile(r"(ENS.*)\.(0|[1-9][0-9]*)")
+PAR_Y_SUFFIX = "_PAR_Y"
+
+# An Ensembl ID with a version: a plain decimal suffix without leading zeros,
+# optionally followed by GENCODE's _PAR_Y pseudoautosomal locus suffix.
+_VERSIONED_ID = re.compile(r"(ENS[^.]*?)(?<!_PAR_Y)\.(0|[1-9][0-9]*)(_PAR_Y)?")
 # Canonical Ensembl/GENCODE stable ID with optional `.N` version and optional `_PAR_Y` locus suffix
 _ENSEMBL_NORMALIZE_RE = re.compile(
     r"^(ENS[A-Z]*\d+)(?:\.(?:0|[1-9][0-9]*))?(_PAR_Y)?$"
@@ -157,28 +160,62 @@ def parse_gencode_fasta_id(identifier: str) -> Optional[GencodeTranscriptHeader]
     )
 
 
-def split_versioned_id(identifier):
-    """Split an Ensembl stable identifier into ``(bare_id, version)``.
+def format_versioned_id(identifier: str, version: int) -> str:
+    """Format an unversioned Ensembl/GENCODE ID with a numeric version suffix.
+
+    Places ``.N`` before a trailing ``_PAR_Y`` locus suffix so GENCODE
+    pseudoautosomal identifiers format as ``ENST00000123457.1_PAR_Y`` rather
+    than ``ENST00000123457_PAR_Y.1``.
 
     Parameters
     ----------
     identifier : str
-        Candidate identifier, e.g. ``"ENST00000269305.8"`` or
-        ``"ENST00000269305"``.
+        Unversioned Ensembl/GENCODE identifier, e.g. ``"ENST00000269305"`` or
+        ``"ENST00000123457_PAR_Y"``.
+    version : int
+        Integer version number.
+
+    Returns
+    -------
+    str
+        Versioned identifier.
+    """
+    if identifier.endswith(PAR_Y_SUFFIX):
+        stem = identifier[: -len(PAR_Y_SUFFIX)]
+        return "%s.%d%s" % (stem, version, PAR_Y_SUFFIX)
+    return "%s.%d" % (identifier, version)
+
+
+def split_versioned_id(identifier):
+    """Split an Ensembl stable identifier into ``(bare_id, version)``.
+
+    Preserves GENCODE's trailing ``_PAR_Y`` locus suffix on ``bare_id`` so
+    ``"ENST00000123457.1_PAR_Y"`` splits into
+    ``("ENST00000123457_PAR_Y", 1)``, staying distinct from the X-chromosome
+    locus ``"ENST00000123457"``.
+
+    Parameters
+    ----------
+    identifier : str
+        Candidate identifier, e.g. ``"ENST00000269305.8"``,
+        ``"ENST00000123457.1_PAR_Y"``, or ``"ENST00000269305"``.
 
     Returns
     -------
     tuple of (object, int or None)
         ``(bare_id, version_int)`` when ``identifier`` is an ``ENS*`` string
-        carrying a plain decimal version suffix without leading zeros, or
-        ``(identifier, None)`` otherwise. Non-ENS IDs (e.g. TAIR
-        ``AT1G01010.1``) are always returned as-is with version ``None`` —
-        the ``.N`` in those is an isoform suffix, not a version.
+        carrying a plain decimal version suffix without leading zeros (with
+        optional trailing ``_PAR_Y``), or ``(identifier, None)`` otherwise.
+        Non-ENS IDs (e.g. TAIR ``AT1G01010.1``) are always returned as-is
+        with version ``None`` — the ``.N`` in those is an isoform suffix,
+        not a version.
     """
     match = _VERSIONED_ID.fullmatch(identifier) if isinstance(identifier, str) else None
     if match is None:
         return identifier, None
-    return match.group(1), int(match.group(2))
+    stem, version_str, par_y = match.group(1), match.group(2), match.group(3)
+    bare = stem + par_y if par_y else stem
+    return bare, int(version_str)
 
 
 def match_version(identifier, installed):
@@ -214,5 +251,5 @@ def match_version(identifier, installed):
         )
     raise ValueError(
         "%s is not in this annotation, which has %s"
-        % (identifier, ", ".join("%s.%d" % (bare, v) for v in recorded))
+        % (identifier, ", ".join(format_versioned_id(bare, v) for v in recorded))
     )

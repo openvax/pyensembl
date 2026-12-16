@@ -27,7 +27,7 @@ from . import sqlite_helpers
 from .common import file_digest, file_fingerprint, memoize
 from .normalization import normalize_chromosome, normalize_strand
 from .locus import Locus
-from .versioned_ids import match_version, split_versioned_id
+from .versioned_ids import PAR_Y_SUFFIX, match_version, split_versioned_id
 
 # Increment when feature-table layout changes. Local source identity is an
 # additional PyEnsembl check, so existing remote databases remain reusable.
@@ -743,17 +743,29 @@ class Database:
             return {}
         bare, _ = split_versioned_id(identifier)
         has_version = self.column_exists(table, version_column)
-        # Stored forms of this stable ID ("bare", "bare.N") sort between
-        # bare and bare + "/", since "." < "/"
-        sql = "SELECT DISTINCT %s%s FROM %s WHERE %s >= ? AND %s < ?" % (
-            id_column,
-            ", " + version_column if has_version else "",
-            table,
-            id_column,
-            id_column,
-        )
+        columns = id_column + (", " + version_column if has_version else "")
+        if bare.endswith(PAR_Y_SUFFIX):
+            stem = bare[: -len(PAR_Y_SUFFIX)]
+            # Versioned PAR_Y IDs ("stem.N_PAR_Y") sort in [stem + ".", stem + "/"),
+            # while an unversioned "stem_PAR_Y" sorts after "/" since "." < "/" < "_".
+            sql = (
+                "SELECT DISTINCT %s FROM %s "
+                "WHERE %s = ? OR (%s >= ? AND %s < ?)"
+                % (columns, table, id_column, id_column, id_column)
+            )
+            query_params = [bare, stem + ".", stem + "/"]
+        else:
+            # Stored forms of this stable ID ("bare", "bare.N") sort between
+            # bare and bare + "/", since "." < "/"
+            sql = "SELECT DISTINCT %s FROM %s WHERE %s >= ? AND %s < ?" % (
+                columns,
+                table,
+                id_column,
+                id_column,
+            )
+            query_params = [bare, bare + "/"]
         installed = {}
-        for row in self.run_sql_query(sql, query_params=[bare, bare + "/"]):
+        for row in self.run_sql_query(sql, query_params=query_params):
             stored_bare, recorded = split_versioned_id(row[0])
             if stored_bare != bare:
                 continue

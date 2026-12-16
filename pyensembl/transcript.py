@@ -19,6 +19,7 @@ from .exon import Exon
 from .genetic_code import compartment_for_contig, genetic_code
 from .locus_with_genome import LocusWithGenome
 from .sequence_data import lookup_sequence_with_version_fallback
+from .versioned_ids import format_versioned_id
 
 
 class Transcript(LocusWithGenome):
@@ -667,7 +668,7 @@ class Transcript(LocusWithGenome):
         """``transcript_id.transcript_version`` when available, else ``transcript_id``."""
         if self.transcript_version is None:
             return self.transcript_id
-        return "%s.%d" % (self.transcript_id, self.transcript_version)
+        return format_versioned_id(self.transcript_id, self.transcript_version)
 
     @property
     def versioned_id(self):

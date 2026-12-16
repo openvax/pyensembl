@@ -15,6 +15,7 @@
 from functools import cached_property
 
 from .locus_with_genome import LocusWithGenome
+from .versioned_ids import format_versioned_id
 
 
 class Gene(LocusWithGenome):
@@ -131,7 +132,7 @@ class Gene(LocusWithGenome):
         """``gene_id.gene_version`` when a version is available, else ``gene_id``."""
         if self.gene_version is None:
             return self.gene_id
-        return "%s.%d" % (self.gene_id, self.gene_version)
+        return format_versioned_id(self.gene_id, self.gene_version)
 
     @property
     def versioned_id(self):

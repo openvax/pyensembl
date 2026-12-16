@@ -13,6 +13,7 @@
 """Exon feature model representing an annotated exonic locus."""
 
 from .locus import Locus
+from .versioned_ids import format_versioned_id
 
 
 class Exon(Locus):
@@ -72,7 +73,7 @@ class Exon(Locus):
         """``exon_id.exon_version`` when available, else ``exon_id``."""
         if self.exon_version is None:
             return self.exon_id
-        return "%s.%d" % (self.exon_id, self.exon_version)
+        return format_versioned_id(self.exon_id, self.exon_version)
 
     @property
     def versioned_id(self):

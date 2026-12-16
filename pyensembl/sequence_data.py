@@ -27,7 +27,7 @@ from .fasta_cache import (  # noqa: F401
     fasta_index_files,
     fasta_index_path,
 )
-from .versioned_ids import match_version, split_versioned_id
+from .versioned_ids import format_versioned_id, match_version, split_versioned_id
 
 
 logger = logging.getLogger(__name__)
@@ -69,7 +69,7 @@ def lookup_sequence_with_version_fallback(sequence_data, identifier, version=Non
     if not identifier:
         return None
     if version is not None:
-        sequence = sequence_data.get("%s.%d" % (identifier, version))
+        sequence = sequence_data.get(format_versioned_id(identifier, version))
         if sequence is not None:
             return sequence
     sequence = sequence_data.get(identifier)

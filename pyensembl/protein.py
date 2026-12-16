@@ -14,6 +14,8 @@
 
 from serializable import Serializable
 
+from .versioned_ids import format_versioned_id
+
 
 class Protein(Serializable):
     """
@@ -45,7 +47,7 @@ class Protein(Serializable):
         """``protein_id.protein_version`` when available, else ``protein_id``."""
         if self.protein_version is None:
             return self.protein_id
-        return "%s.%d" % (self.protein_id, self.protein_version)
+        return format_versioned_id(self.protein_id, self.protein_version)
 
     @property
     def versioned_id(self):
