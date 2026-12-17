@@ -132,6 +132,7 @@ class GenomeFilesMixin:
         self._transcript_sequences = None
         self._db = None
         self._annotation_genetic_codes = None
+        self._annotation_transcript_tags = None
         self.protein_fasta_paths = None
         self.transcript_fasta_paths = None
 
@@ -609,6 +610,7 @@ class GenomeFilesMixin:
                     "exon_id",
                     "exon_version",
                     "ccds_id",
+                    "tag",
                     "protein_id",
                     "protein_version",
                     "transl_table",

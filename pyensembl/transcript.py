@@ -19,6 +19,7 @@ from .exon import Exon
 from .genetic_code import compartment_for_contig, genetic_code
 from .locus_with_genome import LocusWithGenome
 from .sequence_data import lookup_sequence_with_version_fallback
+from .transcript_tags import parse_ccds_id, parse_transcript_tags
 from .versioned_ids import format_versioned_id
 
 
@@ -43,6 +44,8 @@ class Transcript(LocusWithGenome):
         gene_id,
         genome,
         support_level=None,
+        ccds_id=None,
+        tags=None,
     ):
         LocusWithGenome.__init__(
             self,
@@ -57,6 +60,56 @@ class Transcript(LocusWithGenome):
         self.transcript_name = transcript_name
         self.gene_id = gene_id
         self.support_level = support_level
+        self.ccds_id = parse_ccds_id(ccds_id)
+        self._tags = None if tags is None else parse_transcript_tags(tags)
+
+    @property
+    def tags(self):
+        """GTF ``tag`` attributes attached to this transcript.
+
+        Returns
+        -------
+        frozenset of str
+            Distinct GTF tag names (such as ``"MANE_Select"``,
+            ``"MANE_Plus_Clinical"``, ``"Ensembl_canonical"``, ``"CCDS"``),
+            or an empty ``frozenset`` when absent.
+        """
+        if self._tags is None:
+            if self.genome is not None and hasattr(self.genome, "transcript_tags"):
+                self._tags = self.genome.transcript_tags(self.id)
+            else:
+                self._tags = frozenset()
+        return self._tags
+
+    @property
+    def is_mane_select(self):
+        """Whether this transcript carries the ``MANE_Select`` GTF tag.
+
+        Returns
+        -------
+        bool
+        """
+        return "MANE_Select" in self.tags
+
+    @property
+    def is_mane_plus_clinical(self):
+        """Whether this transcript carries the ``MANE_Plus_Clinical`` GTF tag.
+
+        Returns
+        -------
+        bool
+        """
+        return "MANE_Plus_Clinical" in self.tags
+
+    @property
+    def is_ensembl_canonical(self):
+        """Whether this transcript carries the ``Ensembl_canonical`` GTF tag.
+
+        Returns
+        -------
+        bool
+        """
+        return "Ensembl_canonical" in self.tags
 
     @property
     def source_translation_table(self):
@@ -140,6 +193,9 @@ class Transcript(LocusWithGenome):
         state_dict["transcript_name"] = self.name
         state_dict["gene_id"] = self.gene_id
         state_dict["support_level"] = self.support_level
+        state_dict["ccds_id"] = self.ccds_id
+        if self._tags is not None:
+            state_dict["tags"] = sorted(self._tags)
         return state_dict
 
     @property

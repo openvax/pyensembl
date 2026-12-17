@@ -3,6 +3,12 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.47.0
+
+- Expose transcript GTF ``tag`` metadata and ``ccds_id`` on ``Transcript`` and ``Genome`` (#591):
+  - Store the GTF ``tag`` column in newly indexed SQLite databases and expose ``Transcript.ccds_id``, ``Transcript.tags`` (``frozenset[str]``), ``Transcript.is_mane_select``, ``Transcript.is_mane_plus_clinical``, ``Transcript.is_ensembl_canonical``, and ``Genome.transcript_tags(transcript_id)``.
+  - Preserve full read-only compatibility with pre-existing schema-3 databases by falling back to a cached streaming GTF scan when the SQLite ``transcript`` table predates the ``tag`` column.
+
 ## 2.46.2
 
 - Preserve GENCODE's `_PAR_Y` locus suffix across `split_versioned_id`,

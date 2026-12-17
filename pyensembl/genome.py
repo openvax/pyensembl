@@ -31,6 +31,7 @@ from .genome_fasta import GenomeFasta, MissingGenomeFastaError
 from .normalization import normalize_strand
 from .sequence_data import SequenceData as SequenceData
 from .species import Species, check_species_object
+from .transcript_tags import AnnotationTranscriptTags, parse_transcript_tags
 
 
 # Compatibility aliases for callers or tests importing or monkeypatching
@@ -272,6 +273,51 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
             )
         return self._annotation_genetic_codes.get(transcript_id)
 
+    def transcript_tags(self, transcript_id):
+        """Return GTF ``tag`` values attached to ``transcript_id``.
+
+        Reads from the SQLite ``transcript`` table when the ``tag`` column is
+        present, and falls back to streaming the installed GTF without
+        rebuilding or modifying pre-existing indexes. Never downloads files.
+
+        Parameters
+        ----------
+        transcript_id : str
+            Transcript identifier (e.g. ``"ENST00000368474"``).
+
+        Returns
+        -------
+        frozenset of str
+            Distinct GTF tag names for this transcript, or an empty
+            ``frozenset`` when absent or unavailable.
+        """
+        if not self.requires_gtf:
+            return frozenset()
+        if self._db is not None:
+            try:
+                if self._db.column_exists("transcript", "tag"):
+                    result = self._db.query_one(
+                        select_column_names=["tag"],
+                        filter_column="transcript_id",
+                        filter_value=transcript_id,
+                        feature="transcript",
+                        distinct=True,
+                    )
+                    return parse_transcript_tags(result[0]) if result else frozenset()
+            except ValueError:
+                pass
+        path = self._local_source_path(self._gtf_path_or_url)
+        if (
+            self._annotation_transcript_tags is None
+            or self._annotation_transcript_tags.path != path
+        ):
+            self._annotation_transcript_tags = AnnotationTranscriptTags(
+                path,
+                self._gtf_path_or_url,
+                self.download_cache.cache_directory_path,
+            )
+        return self._annotation_transcript_tags.get(transcript_id)
+
     def _make_genome_fasta(self, source):
         """Storage for this genome's reference DNA; subclasses may share it."""
         return GenomeFasta(
@@ -478,6 +524,7 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
         self._exons.clear()
         self._transcript_to_gene_map = None
         self._annotation_genetic_codes = None
+        self._annotation_transcript_tags = None
         if self._db is not None:
             self._db.clear_cache()
         if self._transcript_sequences is not None:
