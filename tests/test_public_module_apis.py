@@ -292,6 +292,8 @@ def test_genome_mixin_logger_and_monkeypatch_seams(tmp_path, monkeypatch):
                 "transcript_biotype": "protein_coding",
                 "gene_id": "ENSG1",
                 "transcript_support_level": "raw_tsl",
+                "ccds_id": "CCDS1",
+                "tag": "MANE_Select,Ensembl_canonical",
             }
             return tuple(row[col] for col in select_column_names)
 

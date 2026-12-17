@@ -113,6 +113,10 @@ ENST00000615910 TP53-221 5 382
 TP53 has 28 transcripts; 19 are protein coding with annotated start and stop
 codons. `support_level` is Ensembl's transcript support level, from 1 (best
 supported by mRNA evidence) to 5, or `None` when the annotation omits it.
+`ccds_id` gives the consensus coding sequence identifier when present, `tags`
+exposes the transcript's GTF `tag` attributes as a `frozenset`, and
+`is_mane_select`, `is_mane_plus_clinical`, and `is_ensembl_canonical` report
+the standard canonical transcript flags.
 Two transcripts can encode the same protein from different UTRs.
 
 ## Sequences and exons <a id="exons-and-sequences"></a><a id="inspect-a-transcript"></a><a id="get-transcript-and-protein-sequences"></a><a id="data-structures"></a><a id="gene"></a><a id="transcript"></a><a id="protein-information"></a>

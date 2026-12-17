@@ -384,7 +384,7 @@ class Database:
         # Optional additive columns mark that source declarations were read.
         # Old schema-3 databases remain valid; metadata lookup falls back to
         # their local GTF without altering or rebuilding those databases.
-        for column in ("transl_table", "translation_table"):
+        for column in ("transl_table", "translation_table", "tag"):
             if (self.restrict_gtf_columns is None or column in self.restrict_gtf_columns) and column not in df:
                 df[column] = ""
         all_index_groups = self._all_possible_indices(df.columns)

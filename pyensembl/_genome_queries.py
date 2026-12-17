@@ -27,6 +27,7 @@ from .gene_name_aliases import (
 from .normalization import normalize_chromosome, normalize_strand
 from .search import find_nearest_locus
 from .transcript import Transcript
+from .transcript_tags import parse_ccds_id, parse_transcript_tags
 from .versioned_ids import (
     format_versioned_id,
     match_version,
@@ -794,6 +795,8 @@ class GenomeQueryMixin:
                 "transcript_name",
                 "transcript_biotype",
                 "transcript_support_level",
+                "ccds_id",
+                "tag",
             ]
             field_names = [
                 "transcript_id",
@@ -825,6 +828,7 @@ class GenomeQueryMixin:
             # e.g. bare where a versioned ID was requested
             data = dict(zip(field_names, result))
             transcript_id = data["transcript_id"]
+            has_tag_column = "tag" in field_names
             if transcript_id not in self._transcripts:
                 self._transcripts[transcript_id] = Transcript(
                     transcript_id=transcript_id,
@@ -838,6 +842,12 @@ class GenomeQueryMixin:
                     genome=self,
                     support_level=_resolve_parse_tsl()(
                         data.get("transcript_support_level")
+                    ),
+                    ccds_id=parse_ccds_id(data.get("ccds_id")),
+                    tags=(
+                        parse_transcript_tags(data.get("tag"))
+                        if has_tag_column
+                        else None
                     ),
                 )
 
