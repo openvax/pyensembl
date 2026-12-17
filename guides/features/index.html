@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/docs.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1516,6 +1516,10 @@ ENST00000615910 TP53-221 5 382
 <p>TP53 has 28 transcripts; 19 are protein coding with annotated start and stop
 codons. <code>support_level</code> is Ensembl's transcript support level, from 1 (best
 supported by mRNA evidence) to 5, or <code>None</code> when the annotation omits it.
+<code>ccds_id</code> gives the consensus coding sequence identifier when present, <code>tags</code>
+exposes the transcript's GTF <code>tag</code> attributes as a <code>frozenset</code>, and
+<code>is_mane_select</code>, <code>is_mane_plus_clinical</code>, and <code>is_ensembl_canonical</code> report
+the standard canonical transcript flags.
 Two transcripts can encode the same protein from different UTRs.</p>
 <h2 id="sequences-and-exons">Sequences and exons <a id="exons-and-sequences"></a><a id="inspect-a-transcript"></a><a id="get-transcript-and-protein-sequences"></a><a id="data-structures"></a><a id="gene"></a><a id="transcript"></a><a id="protein-information"></a><a class="headerlink" href="#sequences-and-exons" title="Permanent link">&para;</a></h2>
 <p><a href="../transcripts/">Get protein and transcript sequences</a> continues with a

@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/docs.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1503,6 +1503,61 @@
     <span class="md-ellipsis">
       
         support_level
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Transcript.ccds_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ccds_id
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Transcript.tags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tags
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Transcript.is_mane_select" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        is_mane_select
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Transcript.is_mane_plus_clinical" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        is_mane_plus_clinical
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Transcript.is_ensembl_canonical" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        is_ensembl_canonical
       
     </span>
   </a>
@@ -3982,6 +4037,61 @@
     <span class="md-ellipsis">
       
         support_level
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Transcript.ccds_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ccds_id
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Transcript.tags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tags
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Transcript.is_mane_select" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        is_mane_select
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Transcript.is_mane_plus_clinical" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        is_mane_plus_clinical
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Transcript.is_ensembl_canonical" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        is_ensembl_canonical
       
     </span>
   </a>
@@ -6565,7 +6675,7 @@ result is reported on this locus's strand.</p>
 
 
 <a href="#pyensembl.Transcript" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Transcript</span><span class="p">(</span><span class="n">transcript_id</span><span class="p">,</span> <span class="n">transcript_name</span><span class="p">,</span> <span class="n">contig</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">strand</span><span class="p">,</span> <span class="n">biotype</span><span class="p">,</span> <span class="n">gene_id</span><span class="p">,</span> <span class="n">genome</span><span class="p">,</span> <span class="n">support_level</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Transcript</span><span class="p">(</span><span class="n">transcript_id</span><span class="p">,</span> <span class="n">transcript_name</span><span class="p">,</span> <span class="n">contig</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">strand</span><span class="p">,</span> <span class="n">biotype</span><span class="p">,</span> <span class="n">gene_id</span><span class="p">,</span> <span class="n">genome</span><span class="p">,</span> <span class="n">support_level</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ccds_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -7042,6 +7152,218 @@ protein product is stably expressed.</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="pyensembl.Transcript.ccds_id" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">ccds_id</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#pyensembl.Transcript.ccds_id" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">ccds_id</span> <span class="o">=</span> <span class="n">parse_ccds_id</span><span class="p">(</span><span class="n">ccds_id</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="pyensembl.Transcript.tags" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">tags</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#pyensembl.Transcript.tags" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">tags</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>GTF <code>tag</code> attributes attached to this transcript.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>frozenset of str</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Distinct GTF tag names (such as <code>"MANE_Select"</code>,
+<code>"MANE_Plus_Clinical"</code>, <code>"Ensembl_canonical"</code>, <code>"CCDS"</code>),
+or an empty <code>frozenset</code> when absent.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="pyensembl.Transcript.is_mane_select" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">is_mane_select</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#pyensembl.Transcript.is_mane_select" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">is_mane_select</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether this transcript carries the <code>MANE_Select</code> GTF tag.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="pyensembl.Transcript.is_mane_plus_clinical" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">is_mane_plus_clinical</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#pyensembl.Transcript.is_mane_plus_clinical" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">is_mane_plus_clinical</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether this transcript carries the <code>MANE_Plus_Clinical</code> GTF tag.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="pyensembl.Transcript.is_ensembl_canonical" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">is_ensembl_canonical</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#pyensembl.Transcript.is_ensembl_canonical" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">is_ensembl_canonical</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether this transcript carries the <code>Ensembl_canonical</code> GTF tag.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
     </div>
 
