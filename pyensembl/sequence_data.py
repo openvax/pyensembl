@@ -149,8 +149,10 @@ class SequenceData:
         # them, so a bare lookup can report the ambiguity
         self._version_conflicts = None
         # Tracks first source FASTA path per sequence ID so cross-file conflicts
-        # report both source paths (#583).
+        # report both source paths (#583). Single-FASTA loads store only
+        # _first_source_path to avoid a duplicate 200k-entry dict.
         self._sequence_sources = None
+        self._first_source_path = None
 
     def clear_cache(self):
         """Clear parsed sequence data held in memory."""
@@ -201,10 +203,44 @@ class SequenceData:
             self._version_conflicts = {}
         if self._sequence_sources is None:
             self._sequence_sources = {}
+
+        stripped_index = self._stripped_index
+        versions = self._versions
+        version_conflicts = self._version_conflicts
+
+        if not self._fasta_dictionary:
+            # First FASTA file fast path: take ownership of a fresh dict copy
+            # directly instead of doing 200k duplicate-key checks and building
+            # a 200k-entry _sequence_sources mirror (#593).
+            self._fasta_dictionary = dict(fasta_dictionary_tmp)
+            self._first_source_path = source_path
+            for identifier in self._fasta_dictionary:
+                if "." in identifier and identifier.startswith("ENS"):
+                    bare, version = split_versioned_id(identifier)
+                    if version is not None:
+                        if bare in stripped_index:
+                            existing = stripped_index[bare]
+                            version_conflicts.setdefault(bare, {existing}).add(identifier)
+                            _, existing_version = split_versioned_id(existing)
+                            if existing_version is None or version > existing_version:
+                                stripped_index[bare] = identifier
+                        else:
+                            stripped_index[bare] = identifier
+                        versions[identifier] = version
+            return
+
+        fasta_dict = self._fasta_dictionary
+        seq_sources = self._sequence_sources
+        default_first_source = self._first_source_path
+        track_sources = source_path is not None and len(self.fasta_paths) > 2
+
         for identifier, sequence in fasta_dictionary_tmp.items():
-            if identifier in self._fasta_dictionary:
-                if self._fasta_dictionary[identifier] != sequence:
-                    first_source = self._sequence_sources.get(identifier, "<unknown>")
+            existing_seq = fasta_dict.get(identifier)
+            if existing_seq is not None:
+                if existing_seq != sequence:
+                    first_source = seq_sources.get(
+                        identifier, default_first_source or "<unknown>"
+                    )
                     current_source = source_path or "<unknown>"
                     self._init_lazy_fields()
                     raise ValueError(
@@ -216,26 +252,21 @@ class SequenceData:
                     identifier,
                 )
                 continue
-            self._fasta_dictionary[identifier] = sequence
-            if source_path is not None:
-                self._sequence_sources[identifier] = source_path
-            bare, version = split_versioned_id(identifier)
-            if version is not None:
-                if bare in self._stripped_index:
-                    # Two FASTA entries collide on the same bare ENS ID with
-                    # different versions. The newer of the two is kept as
-                    # the canonical alias since version numbers grow
-                    # monotonically.
-                    existing = self._stripped_index[bare]
-                    self._version_conflicts.setdefault(bare, {existing}).add(
-                        identifier
-                    )
-                    _, existing_version = split_versioned_id(existing)
-                    if existing_version is None or version > existing_version:
-                        self._stripped_index[bare] = identifier
-                else:
-                    self._stripped_index[bare] = identifier
-                self._versions[identifier] = version
+            fasta_dict[identifier] = sequence
+            if track_sources:
+                seq_sources[identifier] = source_path
+            if "." in identifier and identifier.startswith("ENS"):
+                bare, version = split_versioned_id(identifier)
+                if version is not None:
+                    if bare in stripped_index:
+                        existing = stripped_index[bare]
+                        version_conflicts.setdefault(bare, {existing}).add(identifier)
+                        _, existing_version = split_versioned_id(existing)
+                        if existing_version is None or version > existing_version:
+                            stripped_index[bare] = identifier
+                    else:
+                        stripped_index[bare] = identifier
+                    versions[identifier] = version
 
     def load_or_create_fasta_dictionary(self, show_progress=False):
         """Load cached FASTA sequence dictionaries or parse and cache them.
@@ -255,6 +286,7 @@ class SequenceData:
         self._versions = dict()
         self._version_conflicts = dict()
         self._sequence_sources = dict()
+        self._first_source_path = None
         for idx, (fasta_path, index_path, directory, source) in enumerate(
             zip(
                 self.fasta_paths,

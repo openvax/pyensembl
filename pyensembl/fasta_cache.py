@@ -175,8 +175,13 @@ def validate_sequence_dictionary(data, path):
     datacache.FileValidationError
         If ``data`` is not a mapping of string IDs to string sequences.
     """
-    if not isinstance(data, dict) or not all(
-        isinstance(key, str) and isinstance(value, str)
+    if not isinstance(data, dict):
+        raise datacache.FileValidationError(
+            str(path), "invalid FASTA dictionary cache contents"
+        )
+    if not all(
+        (type(key) is str or isinstance(key, str))
+        and (type(value) is str or isinstance(value, str))
         for key, value in data.items()
     ):
         raise datacache.FileValidationError(
@@ -231,7 +236,14 @@ def load_fasta_dictionary(path):
         raise datacache.FileValidationError(
             path_str, "unrecognized FASTA dictionary cache format"
         )
-    return validate_sequence_dictionary(payload["sequences"], path_str)
+    sequences = payload["sequences"]
+    if not isinstance(sequences, dict) or not all(
+        type(value) is str for value in sequences.values()
+    ):
+        raise datacache.FileValidationError(
+            path_str, "invalid FASTA dictionary cache contents"
+        )
+    return sequences
 
 
 def save_fasta_dictionary(sequences, path):
