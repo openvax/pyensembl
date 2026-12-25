@@ -1098,6 +1098,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#2480" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.48.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2470" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1691,6 +1702,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#2480" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.48.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2470" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2208,6 +2230,14 @@
 <h1 id="release-notes">Release notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <p>Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as <a href="https://github.com/openvax/pyensembl/tags">Git tags</a>.</p>
+<h2 id="2480">2.48.0<a class="headerlink" href="#2480" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Eliminate repeated full-GTF cold-start scans on existing schema-3 SQLite databases (#593) and accelerate FASTA sequence dictionary loading:</li>
+<li>Add <code>pyensembl.gtf_stream</code> with 4 MiB chunked binary GTF scanning, fast strict left-to-right GTF attribute parsing (with automatic <code>gtfparse</code> fallback), and a single-pass process-memoized scan shared by <code>AnnotationGeneticCodes</code> and <code>AnnotationTranscriptTags</code> while keeping legacy caches read-only and byte-identical.</li>
+<li>Add explicit opt-in <code>Database.upgrade_metadata_columns()</code> and <code>Genome.upgrade_index()</code> to add missing <code>tag</code>, <code>transl_table</code>, and <code>translation_table</code> columns to existing writable schema-3 databases in place from a single streaming pass, eliminating GTF fallback scans across subsequent processes.</li>
+<li>Fix stale tag reads in <code>AnnotationTranscriptTags.read_index()</code> when a remote-origin GTF on disk changes after indexing.</li>
+<li>Accelerate <code>iter_fasta_ids</code> via 1 MiB chunked <code>\n&gt;</code> scanning, add <code>ENS</code>/dot fast guards to <code>split_versioned_id</code> and <code>normalize_ensembl_id</code>, and streamline <code>SequenceData._add_to_fasta_dictionary</code> and <code>validate_sequence_dictionary</code>.</li>
+</ul>
 <h2 id="2470">2.47.0<a class="headerlink" href="#2470" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Expose transcript GTF <code>tag</code> metadata and <code>ccds_id</code> on <code>Transcript</code> and <code>Genome</code> (#591):</li>

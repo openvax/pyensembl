@@ -1944,6 +1944,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pyensembl.Genome.upgrade_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        upgrade_index
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pyensembl.Genome.genome_fasta_status" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3551,6 +3562,17 @@
     <span class="md-ellipsis">
       
         transcript_tags
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Genome.upgrade_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        upgrade_index
       
     </span>
   </a>
@@ -8157,6 +8179,54 @@ rebuilding or modifying pre-existing indexes. Never downloads files.</p>
               <div class="doc-md-description">
                 <p>Distinct GTF tag names for this transcript, or an empty
 <code>frozenset</code> when absent or unavailable.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="pyensembl.Genome.upgrade_index" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">upgrade_index</span>
+
+
+<a href="#pyensembl.Genome.upgrade_index" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">upgrade_index</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Upgrade pre-2.47 SQLite metadata columns (<code>tag</code>, <code>transl_table</code>) in place (#593).</p>
+<p>Adds missing metadata columns to an existing writable schema-3 SQLite
+index from one streaming GTF scan instead of rebuilding the entire
+database, eliminating per-process GTF fallback scans for spawned
+workers.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>True</code> if the index was upgraded, <code>False</code> if it was already
+current or no GTF is configured.</p>
               </div>
             </td>
           </tr>
