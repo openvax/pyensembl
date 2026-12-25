@@ -14,7 +14,7 @@
 
 from collections.abc import Iterable
 from contextlib import closing
-import gzip
+import json
 import math
 from os import fspath
 from os.path import abspath, isfile, join
@@ -22,11 +22,17 @@ from typing import Any
 
 from . import sqlite_helpers
 from .common import file_fingerprint
-from .database import DATABASE_SCHEMA_VERSION, annotation_db_filename
+from .database import (
+    DATABASE_SCHEMA_VERSION,
+    GENETIC_CODE_SOURCE_TABLE,
+    annotation_db_filename,
+)
+from .gtf_stream import (
+    cached_gtf_metadata_scan,
+    open_gtf_binary as open_gtf_binary,
+)
 
 
-_GZIP_MAGIC = b"\x1f\x8b"
-_ATTR_CHUNK_SIZE = 4096
 _MAX_STATE_CHANGE_RETRIES = 3
 
 
@@ -99,20 +105,6 @@ def parse_transcript_tags(value: Any) -> frozenset[str]:
     return frozenset({text}) if text else frozenset()
 
 
-def open_gtf_binary(path: str):
-    """Open a plain or gzip-compressed GTF file for streaming binary reads."""
-    raw = open(path, "rb")
-    try:
-        magic = raw.read(2)
-        raw.seek(0)
-        if magic == _GZIP_MAGIC:
-            return gzip.GzipFile(fileobj=raw, mode="rb")
-    except Exception:
-        raw.close()
-        raise
-    return raw
-
-
 def consume_tag_attribute_chunk(
     chunk: list[str],
     result: dict[str, set[str]],
@@ -178,6 +170,17 @@ class AnnotationTranscriptTags:
         if connection is None:
             return None
         with closing(connection):
+            if isfile(self.path):
+                marker = connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                    (GENETIC_CODE_SOURCE_TABLE,),
+                ).fetchone()
+                if marker is not None:
+                    row = connection.execute(
+                        'SELECT state FROM "' + GENETIC_CODE_SOURCE_TABLE + '"'
+                    ).fetchone()
+                    if row is None or json.loads(row[0]) != file_fingerprint(self.path):
+                        return None
             columns = {
                 row[1]
                 for row in connection.execute('PRAGMA table_info("transcript")')
@@ -198,30 +201,8 @@ class AnnotationTranscriptTags:
         """Stream ``transcript`` rows from the installed GTF and extract ``tag`` sets."""
         if not isfile(self.path):
             return {}
-        collected: dict[str, set[str]] = {}
-        chunk: list[str] = []
-        handle = open_gtf_binary(self.path)
-        underlying = getattr(handle, "fileobj", None)
-        try:
-            for line in handle:
-                if not line or line[0:1] == b"#":
-                    continue
-                if b"\ttranscript\t" not in line or b"tag" not in line:
-                    continue
-                parts = line.split(b"\t", 8)
-                if len(parts) < 9 or parts[2] != b"transcript":
-                    continue
-                chunk.append(parts[8].decode("utf-8", errors="replace").strip())
-                if len(chunk) >= _ATTR_CHUNK_SIZE:
-                    consume_tag_attribute_chunk(chunk, collected)
-                    chunk.clear()
-            if chunk:
-                consume_tag_attribute_chunk(chunk, collected)
-        finally:
-            handle.close()
-            if underlying is not None:
-                underlying.close()
-        return {tid: frozenset(tags) for tid, tags in collected.items()}
+        _codes, _code_error, tags = cached_gtf_metadata_scan(self.path)
+        return tags
 
     def get(self, transcript_id: str) -> frozenset[str]:
         """Return the ``frozenset`` of GTF tags for ``transcript_id``."""

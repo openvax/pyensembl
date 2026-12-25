@@ -455,6 +455,117 @@ class Database:
             self._connection.commit()
         return self._connection
 
+    def upgrade_metadata_columns(self) -> bool:
+        """Add missing ``tag`` and ``transl_table``/``translation_table`` columns in place (#593).
+
+        Upgrades a pre-2.47 schema-3 SQLite database from a single chunked GTF
+        streaming pass without rebuilding the full database. Never called
+        implicitly during read-only queries so legacy read-only caches stay
+        untouched unless the caller explicitly invokes this method (or
+        :meth:`pyensembl.Genome.upgrade_index`).
+
+        Returns
+        -------
+        bool
+            ``True`` if missing columns or source metadata were added, or
+            ``False`` if the database already has current metadata columns.
+        """
+        from .gtf_stream import stream_gtf_genetic_codes_and_tags
+
+        connection = self.connection
+        gtf_state = file_fingerprint(self.gtf_path)
+
+        existing_tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        has_tx_table = "transcript" in existing_tables
+        has_cds_table = "CDS" in existing_tables
+        need_tag = has_tx_table and not self.column_exists("transcript", "tag")
+
+        need_gc = False
+        for table, exists_flag in (("transcript", has_tx_table), ("CDS", has_cds_table)):
+            if exists_flag and not (
+                self.column_exists(table, "transl_table")
+                and self.column_exists(table, "translation_table")
+            ):
+                need_gc = True
+
+        marker_current = False
+        if GENETIC_CODE_SOURCE_TABLE in existing_tables:
+            row = connection.execute(
+                'SELECT state FROM "' + GENETIC_CODE_SOURCE_TABLE + '"'
+            ).fetchone()
+            marker_current = row is not None and json.loads(row[0]) == gtf_state
+
+        if not need_tag and not need_gc and marker_current:
+            return False
+
+        codes, code_error, tags = stream_gtf_genetic_codes_and_tags(self.gtf_path)
+        if code_error is not None:
+            raise ValueError(code_error)
+        if file_fingerprint(self.gtf_path) != gtf_state:
+            raise OSError("GTF source changed while upgrading metadata columns")
+
+        try:
+            if has_tx_table:
+                if need_tag:
+                    connection.execute(
+                        'ALTER TABLE "transcript" ADD COLUMN "tag" TEXT DEFAULT \'\''
+                    )
+                elif not marker_current:
+                    connection.execute('UPDATE "transcript" SET "tag" = \'\'')
+                if (need_tag or not marker_current) and tags:
+                    connection.executemany(
+                        'UPDATE "transcript" SET "tag" = ? WHERE transcript_id = ?',
+                        [(",".join(sorted(values)), tid) for tid, values in tags.items()],
+                    )
+
+            if need_gc or not marker_current:
+                for table, exists_flag in (("transcript", has_tx_table), ("CDS", has_cds_table)):
+                    if not exists_flag:
+                        continue
+                    for col in ("transl_table", "translation_table"):
+                        if not self.column_exists(table, col):
+                            connection.execute(
+                                'ALTER TABLE "%s" ADD COLUMN "%s" TEXT DEFAULT \'\''
+                                % (table, col)
+                            )
+                        elif not marker_current:
+                            connection.execute('UPDATE "%s" SET "%s" = \'\'' % (table, col))
+                if codes:
+                    for tid, values in codes.items():
+                        joined = ",".join(sorted(values))
+                        updated = False
+                        if has_tx_table:
+                            cur = connection.execute(
+                                'UPDATE "transcript" SET "transl_table" = ? WHERE transcript_id = ?',
+                                (joined, tid),
+                            )
+                            updated = cur.rowcount > 0
+                        if not updated and has_cds_table:
+                            connection.execute(
+                                'UPDATE "CDS" SET "transl_table" = ? WHERE transcript_id = ?',
+                                (joined, tid),
+                            )
+                connection.execute(
+                    'CREATE TABLE IF NOT EXISTS "' + GENETIC_CODE_SOURCE_TABLE + '" (state TEXT)'
+                )
+                connection.execute('DELETE FROM "' + GENETIC_CODE_SOURCE_TABLE + '"')
+                connection.execute(
+                    'INSERT INTO "' + GENETIC_CODE_SOURCE_TABLE + '" VALUES (?)',
+                    (json.dumps(gtf_state),),
+                )
+
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        self.clear_cache()
+        return True
+
     def _get_connection(self):
         if self._connection is not None and "://" not in self.source and not _source_matches(
             self._connection, self.gtf_path, self.source

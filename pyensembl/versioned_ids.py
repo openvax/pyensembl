@@ -97,7 +97,7 @@ def normalize_ensembl_id(identifier: str, *, preserve_par_y: bool = True) -> str
     >>> normalize_ensembl_id("ENSMUST00000059552.12")
     'ENSMUST00000059552'
     """
-    if not isinstance(identifier, str):
+    if not isinstance(identifier, str) or not identifier.startswith("ENS"):
         return identifier
     match = _ENSEMBL_NORMALIZE_RE.fullmatch(identifier)
     if match is None:
@@ -210,7 +210,13 @@ def split_versioned_id(identifier):
         with version ``None`` — the ``.N`` in those is an isoform suffix,
         not a version.
     """
-    match = _VERSIONED_ID.fullmatch(identifier) if isinstance(identifier, str) else None
+    if (
+        not isinstance(identifier, str)
+        or "." not in identifier
+        or not identifier.startswith("ENS")
+    ):
+        return identifier, None
+    match = _VERSIONED_ID.fullmatch(identifier)
     if match is None:
         return identifier, None
     stem, version_str, par_y = match.group(1), match.group(2), match.group(3)

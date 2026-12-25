@@ -318,6 +318,28 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
             )
         return self._annotation_transcript_tags.get(transcript_id)
 
+    def upgrade_index(self) -> bool:
+        """Upgrade pre-2.47 SQLite metadata columns (``tag``, ``transl_table``) in place (#593).
+
+        Adds missing metadata columns to an existing writable schema-3 SQLite
+        index from one streaming GTF scan instead of rebuilding the entire
+        database, eliminating per-process GTF fallback scans for spawned
+        workers.
+
+        Returns
+        -------
+        bool
+            ``True`` if the index was upgraded, ``False`` if it was already
+            current or no GTF is configured.
+        """
+        if not self.requires_gtf:
+            return False
+        upgraded = self.db.upgrade_metadata_columns()
+        if upgraded:
+            self._annotation_genetic_codes = None
+            self._annotation_transcript_tags = None
+        return upgraded
+
     def _make_genome_fasta(self, source):
         """Storage for this genome's reference DNA; subclasses may share it."""
         return GenomeFasta(

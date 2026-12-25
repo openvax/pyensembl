@@ -159,12 +159,48 @@ def parse_fasta_dictionary(fasta_path, show_progress=False):
     return parser.read_file(fasta_path, show_progress=show_progress)
 
 
-def iter_fasta_ids(fasta_path):
-    """Yield parsed record identifiers from a FASTA (or gzipped FASTA) file."""
+def iter_fasta_ids(fasta_path, *, chunk_size=1 << 20):
+    """Yield parsed record identifiers from a FASTA (or gzipped FASTA) file.
+
+    Scans in binary blocks using C substring search for ``\\n>`` so sequence
+    payload lines are skipped without per-line Python decompression overhead
+    (#593).
+    """
     with open(fasta_path, "rb") as raw, FastaParser()._open(fasta_path, raw) as f:
-        for line in f:
-            if line.startswith(b">"):
-                yield _parse_header_id(line.rstrip())
+        # Prepend a synthetic newline so a leading '>' at byte 0 and a '>' at
+        # byte 0 of any subsequent chunk after a trailing '\n' both match '\n>'.
+        carry = b"\n"
+        while True:
+            chunk = f.read(chunk_size)
+            if not chunk:
+                break
+            data = carry + chunk if carry else chunk
+            last_nl = data.rfind(b"\n")
+            if last_nl == -1 or (last_nl == 0 and carry == b"\n"):
+                # No newline inside this chunk: keep buffering only if we are
+                # inside a header line that spans multiple chunks.
+                carry = data if data.startswith(b"\n>") else b""
+                continue
+
+            search_pos = 0
+            limit = last_nl + 1
+            while True:
+                marker = data.find(b"\n>", search_pos, limit)
+                if marker == -1:
+                    break
+                header_start = marker + 1
+                header_end = data.find(b"\n", header_start, limit)
+                yield _parse_header_id(data[header_start:header_end].rstrip())
+                search_pos = header_end
+
+            tail = data[last_nl:]
+            if tail == b"\n" or tail.startswith(b"\n>"):
+                carry = tail
+            else:
+                carry = b""
+
+        if carry.startswith(b"\n>"):
+            yield _parse_header_id(carry[1:].rstrip())
 
 
 def first_fasta_id(fasta_path):

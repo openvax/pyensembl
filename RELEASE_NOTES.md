@@ -3,6 +3,14 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.48.0
+
+- Eliminate repeated full-GTF cold-start scans on existing schema-3 SQLite databases (#593) and accelerate FASTA sequence dictionary loading:
+  - Add `pyensembl.gtf_stream` with 4 MiB chunked binary GTF scanning, fast strict left-to-right GTF attribute parsing (with automatic `gtfparse` fallback), and a single-pass process-memoized scan shared by `AnnotationGeneticCodes` and `AnnotationTranscriptTags` while keeping legacy caches read-only and byte-identical.
+  - Add explicit opt-in `Database.upgrade_metadata_columns()` and `Genome.upgrade_index()` to add missing `tag`, `transl_table`, and `translation_table` columns to existing writable schema-3 databases in place from a single streaming pass, eliminating GTF fallback scans across subsequent processes.
+  - Fix stale tag reads in `AnnotationTranscriptTags.read_index()` when a remote-origin GTF on disk changes after indexing.
+  - Accelerate `iter_fasta_ids` via 1 MiB chunked `\n>` scanning, add `ENS`/dot fast guards to `split_versioned_id` and `normalize_ensembl_id`, and streamline `SequenceData._add_to_fasta_dictionary` and `validate_sequence_dictionary`.
+
 ## 2.47.0
 
 - Expose transcript GTF ``tag`` metadata and ``ccds_id`` on ``Transcript`` and ``Genome`` (#591):
