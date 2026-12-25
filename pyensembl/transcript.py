@@ -655,7 +655,7 @@ class Transcript(LocusWithGenome):
         # protein-coding transcript without a start_codon or stop_codon
         # feature. Return None rather than crashing when either endpoint of
         # the CDS cannot be located.
-        if self.contains_start_codon and self.contains_stop_codon:
+        if self.start_codon_complete and self.stop_codon_complete:
             end = self.last_stop_codon_spliced_offset
         elif self.stop_codon_completed_by_polyadenylation:
             end = self._poly_a_stop_coding_end
@@ -677,7 +677,7 @@ class Transcript(LocusWithGenome):
         cDNA sequence of 5' UTR
         (untranslated region at the beginning of the transcript)
         """
-        if self.sequence is None or not self.contains_start_codon:
+        if self.sequence is None or not self.start_codon_complete:
             return None
         return self.sequence[: self.first_start_codon_spliced_offset]
 
@@ -691,7 +691,7 @@ class Transcript(LocusWithGenome):
         """
         if self.sequence is None:
             return None
-        if self.contains_stop_codon:
+        if self.stop_codon_complete:
             return self.sequence[self.last_stop_codon_spliced_offset + 1 :]
         return "" if self.stop_codon_completed_by_polyadenylation else None
 
