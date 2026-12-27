@@ -140,3 +140,35 @@ def test_downloads_follow_the_umask_and_decompress_on_request(tmp_path, decompre
     with open(path, "rb") as handle:
         data = handle.read()
     assert (data if decompress else gzip.decompress(data)) == b"gtf rows\n"
+
+
+def test_cache_deletion_protects_working_directory_and_home(tmp_path, monkeypatch):
+    from unittest.mock import patch
+
+    home = tmp_path / "home"
+    work = tmp_path / "work" / "project"
+    home.mkdir()
+    work.mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.chdir(work)
+    alias = tmp_path / "alias"
+    alias.symlink_to(work)
+    with patch("pyensembl.download_cache.rmtree") as remove:
+        for path in (".", work, work.parent, alias, home, tmp_path, tmp_path.anchor):
+            cache = DownloadCache("test", "test", cache_directory_path=path)
+            with pytest.raises(ValueError, match="Refusing"):
+                cache.delete_cache_directory()
+        remove.assert_not_called()
+
+
+def test_relative_cache_deletion_uses_original_directory(tmp_path, monkeypatch):
+    other = tmp_path / "other"
+    other.mkdir()
+    (tmp_path / "cache").mkdir()
+    (other / "cache").mkdir()
+    monkeypatch.chdir(tmp_path)
+    cache = DownloadCache("test", "test", cache_directory_path="cache")
+    monkeypatch.chdir(other)
+    cache.delete_cache_directory()
+    assert not (tmp_path / "cache").exists()
+    assert (other / "cache").is_dir()

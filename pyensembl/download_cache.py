@@ -12,7 +12,7 @@
 
 """Local cache management and download helpers for genome annotation files."""
 
-from os import environ
+from os import environ, fsdecode
 from dataclasses import replace
 from os.path import join, split, abspath, isdir, lexists, normpath
 from pathlib import Path
@@ -220,7 +220,7 @@ class DownloadCache:
             install instructions. If not provided then the error tells the
             user what data is missing without install instructions.
 
-        cache_directory_path : str, optional
+        cache_directory_path : str or Path, optional
             Where to place downloaded and temporary files, by default
             inferred from reference name, annotation name, annotation version,
             and the global cache directory determined by datacache.
@@ -231,7 +231,7 @@ class DownloadCache:
         self.annotation_version = annotation_version
 
         if cache_directory_path:
-            self._cache_directory_path = cache_directory_path
+            self._cache_directory_path = str(Path(fsdecode(cache_directory_path)).absolute())
         else:
             self.cache_subdirectory = cache_subdirectory(
                 reference_name=reference_name,
@@ -510,5 +510,15 @@ class DownloadCache:
             self._raise_missing_file_error({field_name: path_or_url})
 
     def delete_cache_directory(self):
-        if isdir(self.cache_directory_path):
-            rmtree(self.cache_directory_path)
+        """Remove a dedicated cache, never the working directory, home or their ancestors."""
+        directory = Path(self.cache_directory_path)
+        if not directory.is_dir():
+            return
+        target = directory.resolve()
+        if (
+            target == target.parent
+            or Path.cwd().resolve().is_relative_to(target)
+            or Path.home().resolve().is_relative_to(target)
+        ):
+            raise ValueError(f"Refusing to delete protected directory {target}")
+        rmtree(directory)
