@@ -1031,17 +1031,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#pyensembl.Genome.cache_directory_path" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        cache_directory_path
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#pyensembl.Genome.species" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1057,6 +1046,17 @@
     <span class="md-ellipsis">
       
         download_cache
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Genome.cache_directory_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cache_directory_path
       
     </span>
   </a>
@@ -2656,17 +2656,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#pyensembl.Genome.cache_directory_path" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        cache_directory_path
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#pyensembl.Genome.species" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2682,6 +2671,17 @@
     <span class="md-ellipsis">
       
         download_cache
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.Genome.cache_directory_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cache_directory_path
       
     </span>
   </a>
@@ -3977,7 +3977,7 @@ provides a wide variety of helper methods for accessing this data.</p>
                 <code>gtf_path_or_url</code>
             </td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="str">str</span> or Path</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -3993,11 +3993,11 @@ provides a wide variety of helper methods for accessing this data.</p>
                 <code>transcript_fasta_paths_or_urls</code>
             </td>
             <td>
-                  <code><span title="list">list</span></code>
+                  <code>str, Path or sequence of either</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>List of paths or URLs of FASTA files containing transcript sequences</p>
+                <p>One or more paths or URLs of FASTA files containing transcript sequences</p>
               </div>
             </td>
             <td>
@@ -4009,11 +4009,11 @@ provides a wide variety of helper methods for accessing this data.</p>
                 <code>protein_fasta_paths_or_urls</code>
             </td>
             <td>
-                  <code><span title="list">list</span></code>
+                  <code>str, Path or sequence of either</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>List of paths or URLs of FASTA files containing protein sequences</p>
+                <p>One or more paths or URLs of FASTA files containing protein sequences</p>
               </div>
             </td>
             <td>
@@ -4057,11 +4057,11 @@ provides a wide variety of helper methods for accessing this data.</p>
                 <code>cache_directory_path</code>
             </td>
             <td>
-                  <code>None</code>
+                  <code><span title="str">str</span> or Path</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Where to place downloaded and cached files for this genome,
+                <p>Relative directories are resolved at construction. The location is
 by default inferred from reference name, annotation name,
 annotation version, and global cache dir for pyensembl.</p>
               </div>
@@ -4435,28 +4435,6 @@ Preserved on serialization.</p>
 
 
 
-<h3 id="pyensembl.Genome.cache_directory_path" class="doc doc-heading">
-            <span class="doc doc-object-name doc-attribute-name">cache_directory_path</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
-  </span>
-
-<a href="#pyensembl.Genome.cache_directory_path" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">cache_directory_path</span> <span class="o">=</span> <span class="n">cache_directory_path</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
 <h3 id="pyensembl.Genome.species" class="doc doc-heading">
             <span class="doc doc-object-name doc-attribute-name">species</span>
 
@@ -4489,6 +4467,28 @@ Preserved on serialization.</p>
 
 <a href="#pyensembl.Genome.download_cache" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="n">download_cache</span> <span class="o">=</span> <span class="n">DownloadCache</span><span class="p">(</span><span class="n">reference_name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">reference_name</span><span class="p">,</span> <span class="n">annotation_name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">annotation_name</span><span class="p">,</span> <span class="n">annotation_version</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">annotation_version</span><span class="p">,</span> <span class="n">decompress_on_download</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">decompress_on_download</span><span class="p">,</span> <span class="n">copy_local_files_to_cache</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">copy_local_files_to_cache</span><span class="p">,</span> <span class="n">install_string_function</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">install_string</span><span class="p">,</span> <span class="n">cache_directory_path</span><span class="o">=</span><span class="n">cache_directory_path</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="pyensembl.Genome.cache_directory_path" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">cache_directory_path</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#pyensembl.Genome.cache_directory_path" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">cache_directory_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">download_cache</span><span class="o">.</span><span class="n">cache_directory_path</span> <span class="k">if</span> <span class="n">cache_directory_path</span> <span class="k">else</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
