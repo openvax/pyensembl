@@ -3,6 +3,15 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.48.3
+
+- Preserve explicit cache directories and local annotation paths in JSON, including `pathlib.Path` inputs. Resolve relative cache directories when constructed so later working-directory changes cannot redirect cleanup (#599).
+- Reject recursive cache removal of the working directory, home directory, their ancestors and filesystem roots (#600). Recreate archives that lost their original paths when serialized by older versions.
+
+## 2.48.2
+
+- Require serializable 2.x (#597, #598).
+
 ## 2.48.0
 
 - Eliminate repeated full-GTF cold-start scans on existing schema-3 SQLite databases (#593) and accelerate FASTA sequence dictionary loading:

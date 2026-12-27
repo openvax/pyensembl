@@ -17,6 +17,7 @@ arbitrary genomic annotation database.
 
 from copy import deepcopy
 import json
+import os
 from numbers import Integral
 
 from serializable import Serializable
@@ -57,6 +58,15 @@ _COMPLEMENT = str.maketrans(
 )
 
 
+def _fasta_sources(paths):
+    """Copy caller-owned sources and keep only JSON-safe path strings."""
+    if paths is None:
+        return []
+    if isinstance(paths, (str, bytes, os.PathLike)):
+        paths = [paths]
+    return [os.fsdecode(path) for path in paths]
+
+
 class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
     """
     Bundles together the genomic annotation and sequence data associated with
@@ -93,14 +103,14 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
         annotation_version : int or str
             Version of annotation database (e.g. 75)
 
-        gtf_path_or_url : str
+        gtf_path_or_url : str or Path
             Path or URL of GTF file
 
-        transcript_fasta_paths_or_urls : list
-            List of paths or URLs of FASTA files containing transcript sequences
+        transcript_fasta_paths_or_urls : str, Path or sequence of either
+            One or more paths or URLs of FASTA files containing transcript sequences
 
-        protein_fasta_paths_or_urls : list
-            List of paths or URLs of FASTA files containing protein sequences
+        protein_fasta_paths_or_urls : str, Path or sequence of either
+            One or more paths or URLs of FASTA files containing protein sequences
 
         decompress_on_download : bool
             If remote file is compressed, decompress the local copy?
@@ -108,8 +118,8 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
         copy_local_files_to_cache : bool
             If genome data file is local use it directly or copy to cache first?
 
-        cache_directory_path : None
-            Where to place downloaded and cached files for this genome,
+        cache_directory_path : str or Path, optional
+            Relative directories are resolved at construction. The location is
             by default inferred from reference name, annotation name,
             annotation version, and global cache dir for pyensembl.
 
@@ -131,25 +141,14 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
             Versioned assembly accession (e.g. ``"GCA_009914755.4"``), or None.
             Preserved on serialization.
         """
-        if transcript_fasta_paths_or_urls is None:
-            transcript_fasta_paths_or_urls = []
-        elif isinstance(transcript_fasta_paths_or_urls, str):
-            transcript_fasta_paths_or_urls = [transcript_fasta_paths_or_urls]
-
-        if protein_fasta_paths_or_urls is None:
-            protein_fasta_paths_or_urls = []
-        elif isinstance(protein_fasta_paths_or_urls, str):
-            protein_fasta_paths_or_urls = [protein_fasta_paths_or_urls]
-
         self.reference_name = reference_name
         self.annotation_name = annotation_name
         self.annotation_version = annotation_version
         self.decompress_on_download = decompress_on_download
         self.copy_local_files_to_cache = copy_local_files_to_cache
-        self.cache_directory_path = cache_directory_path
-        self._gtf_path_or_url = gtf_path_or_url
-        self._transcript_fasta_paths_or_urls = transcript_fasta_paths_or_urls
-        self._protein_fasta_paths_or_urls = protein_fasta_paths_or_urls
+        self._gtf_path_or_url = os.fsdecode(gtf_path_or_url) if gtf_path_or_url is not None else None
+        self._transcript_fasta_paths_or_urls = _fasta_sources(transcript_fasta_paths_or_urls)
+        self._protein_fasta_paths_or_urls = _fasta_sources(protein_fasta_paths_or_urls)
         if species is not None:
             self.species = check_species_object(species)
         elif "species" not in self.__dict__:
@@ -170,6 +169,11 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
             copy_local_files_to_cache=self.copy_local_files_to_cache,
             install_string_function=self.install_string,
             cache_directory_path=cache_directory_path,
+        )
+        # Serialize explicit directories only. Defaults follow the receiving
+        # machine's cache configuration.
+        self.cache_directory_path = (
+            self.download_cache.cache_directory_path if cache_directory_path else None
         )
         self._genome_fasta = (
             self._make_genome_fasta(genome_fasta_path_or_url)
@@ -476,8 +480,8 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
             annotation_name=self.annotation_name,
             annotation_version=self.annotation_version,
             gtf_path_or_url=self._gtf_path_or_url,
-            transcript_fasta_paths_or_urls=self._transcript_fasta_paths_or_urls,
-            protein_fasta_paths_or_urls=self._protein_fasta_paths_or_urls,
+            transcript_fasta_paths_or_urls=list(self._transcript_fasta_paths_or_urls),
+            protein_fasta_paths_or_urls=list(self._protein_fasta_paths_or_urls),
             decompress_on_download=self.decompress_on_download,
             copy_local_files_to_cache=self.copy_local_files_to_cache,
             cache_directory_path=self.cache_directory_path,

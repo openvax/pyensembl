@@ -262,3 +262,38 @@ def test_genome_species_and_accession_validation_and_subclasses():
     assert mirrored.species == human
     assert mirrored.assembly_accession == release.assembly_accession
     assert Genome.from_json(mirrored.to_json()) == mirrored
+
+
+def test_genome_json_preserves_paths_and_snapshots_source_lists(tmp_path):
+    gtf = tmp_path / "inputs.gtf"
+    tx = tmp_path / "transcripts.fa"
+    url = "https://example.org/other.fa"
+    sources = [tx, url]
+    protein = tmp_path / "proteins.fa"
+    genome = Genome(
+        "demo", "custom", gtf_path_or_url=gtf,
+        transcript_fasta_paths_or_urls=sources,
+        protein_fasta_paths_or_urls=protein,
+        cache_directory_path=tmp_path / "cache",
+    )
+    sources.clear()
+    genome.to_dict()["protein_fasta_paths_or_urls"].clear()
+    restored = Genome.from_json(genome.to_json())
+    state = restored.to_dict()
+    assert state["gtf_path_or_url"] == str(gtf)
+    assert state["transcript_fasta_paths_or_urls"] == [str(tx), url]
+    assert state["protein_fasta_paths_or_urls"] == [str(protein)]
+    assert restored.download_cache.cache_directory_path == str(tmp_path / "cache")
+    assert restored == genome
+
+
+def test_release_cache_is_stable_across_json_and_chdir(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    release = EnsemblRelease(81, cache_directory_path=tmp_path / "cache")
+    relative = EnsemblRelease(81, cache_directory_path="cache")
+    monkeypatch.chdir(tmp_path.parent)
+    for original in release, relative:
+        restored = EnsemblRelease.from_json(original.to_json())
+        for genome in original, restored:
+            assert genome.download_cache.cache_directory_path == str(tmp_path / "cache")
+            assert genome.cache_directory_path == str(tmp_path / "cache")
