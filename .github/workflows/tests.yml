@@ -1,7 +1,6 @@
 # This workflow will install Python dependencies, run tests and lint with a variety of Python versions
 # For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python
 
-# TODO: cache $HOME/.cache/pyensembl/
 name: Tests
 on:
   push:
@@ -26,6 +25,9 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    env:
+      # cache_root() appends /pyensembl to this directory.
+      PYENSEMBL_CACHE_DIR: ${{ github.workspace }}/.ci-cache
     strategy:
       fail-fast: true
       matrix:
@@ -47,8 +49,24 @@ jobs:
       - name: Run default linting script
         run: |
           ./lint.sh
+      - name: Resolve reference cache dependencies
+        id: reference-cache-dependencies
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          from importlib.metadata import version
+          print(f"parser=gtfparse-{version('gtfparse')}-datacache-{version('datacache')}")
+          PY
+      - name: Restore installed Ensembl references
+        id: ensembl-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ci-cache/pyensembl
+          # The four canonical releases contain SQLite and FASTA indexes. Share
+          # across Python versions; the query check below exercises portability.
+          key: pyensembl-refs-v1-${{ runner.os }}-${{ runner.arch }}-human75-human77-human93-mouse93-${{ steps.reference-cache-dependencies.outputs.parser }}-${{ hashFiles('pyensembl/database.py', 'pyensembl/fasta_cache.py', 'pyensembl/download_cache.py', 'pyensembl/_genome_files.py', 'pyensembl/ensembl_release.py', 'pyensembl/cache_location.py', 'pyproject.toml') }}
       - name: Install Ensembl data
         run: |
+          echo "Reference cache hit: ${{ steps.ensembl-cache.outputs.cache-hit }}"
           echo "Before installing Ensembl releases" && df -h
           # Tests query these canonical URLs. Mirror URLs have separate cache
           # identities and must not implicitly populate the canonical cache.
@@ -56,6 +74,28 @@ jobs:
           pyensembl install --release 77 --species human
           pyensembl install --release 93 --species human
           pyensembl install --release 93 --species mouse
+      - name: Verify installed Ensembl references
+        run: |
+          python - <<'PY'
+          from pyensembl import EnsemblRelease
+
+          for release, species in ((75, "human"), (77, "human"),
+                                   (93, "human"), (93, "mouse")):
+              with EnsemblRelease(release, species=species) as genome:
+                  if not genome.installed():
+                      raise SystemExit(f"{species} release {release} is incomplete")
+                  contigs = genome.contigs()
+                  if not contigs:
+                      raise SystemExit(f"{species} release {release} has no indexed contigs")
+                  print(f"Verified {species} release {release}: {len(contigs)} contigs")
+          PY
+          du -sh "$PYENSEMBL_CACHE_DIR/pyensembl"
+      - name: Save verified Ensembl references
+        if: steps.ensembl-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ci-cache/pyensembl
+          key: ${{ steps.ensembl-cache.outputs.cache-primary-key }}
       - name: Run unit tests
         env:
           COVERAGE_CORE: ${{ matrix.python-version == '3.14' && 'sysmon' || '' }}
