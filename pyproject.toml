@@ -34,7 +34,7 @@ dependencies = [
     "datacache>=1.42.0,<3.0.0",
     "pandas>=3.0.0,<4.0.0",
     "gtfparse>=2.9.0,<4.0.0",
-    "serializable>=0.2.1,<2.0.0",
+    "serializable>=2.0.0,<3.0.0",
     # Indexed random access for FASTA contigs (GenomeFasta).
     "pyfaidx>=0.8.1,<1.0.0",
     # 3.24+ lets umask and default ACLs set lock file modes (shared caches).
