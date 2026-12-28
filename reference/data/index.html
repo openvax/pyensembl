@@ -1528,6 +1528,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pyensembl.SequenceData.close" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        close
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pyensembl.SequenceData.delete_index_files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1561,10 +1572,43 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pyensembl.SequenceData.upgrade_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        upgrade_index
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pyensembl.SequenceData.get" class="md-nav__link">
     <span class="md-ellipsis">
       
         get
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.SequenceData.sequence_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sequence_length
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.SequenceData.preferred_versioned_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preferred_versioned_id
       
     </span>
   </a>
@@ -2580,6 +2624,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pyensembl.SequenceData.close" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        close
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pyensembl.SequenceData.delete_index_files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2613,10 +2668,43 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pyensembl.SequenceData.upgrade_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        upgrade_index
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pyensembl.SequenceData.get" class="md-nav__link">
     <span class="md-ellipsis">
       
         get
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.SequenceData.sequence_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sequence_length
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pyensembl.SequenceData.preferred_versioned_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preferred_versioned_id
       
     </span>
   </a>
@@ -4786,6 +4874,11 @@ one locus in the database.</p>
 
 
         <p>Container for reference nucleotide and amino acid sequences.</p>
+<p>Backed by on-demand block-compressed SQLite sequence indexes
+(<code>.seq.sqlite</code>) with bounded LRU caching so point lookups and
+sequence-length checks avoid loading full transcriptome/proteome
+dictionaries into memory. Accessing :attr:<code>fasta_dictionary</code> materializes
+the full <code>dict[str, str]</code> on demand.</p>
 
 
 
@@ -4999,7 +5092,27 @@ one locus in the database.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Clear parsed sequence data held in memory.</p>
+        <p>Clear parsed sequence data and bounded caches held in memory.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="pyensembl.SequenceData.close" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">close</span>
+
+
+<a href="#pyensembl.SequenceData.close" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">close</span><span class="p">()</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Close open SQLite sequence indexes and clear in-memory caches.</p>
 
 
     </div>
@@ -5019,7 +5132,7 @@ one locus in the database.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Delete cached FASTA dictionaries while preserving source files.</p>
+        <p>Delete cached FASTA indexes while preserving source files.</p>
 
 
     </div>
@@ -5039,10 +5152,10 @@ one locus in the database.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Load cached FASTA sequence dictionaries or parse and cache them.</p>
-<p>Reads existing <code>.json.gz</code> or legacy <code>.pickle</code> caches through
-:class:<code>~pyensembl.fasta_cache.FastaDictionaryCache</code>. Newly built or
-rebuilt caches are always published in the safe <code>.json.gz</code> format.</p>
+        <p>Load cached FASTA sequence dictionaries into memory or parse and cache them.</p>
+<p>Newly built or rebuilt indexes are published in the on-demand
+<code>.seq.sqlite</code> format. Existing <code>.json.gz</code> and legacy <code>.pickle</code>
+caches remain readable offline and in read-only directories.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -5093,6 +5206,52 @@ rebuilt caches are always published in the safe <code>.json.gz</code> format.</p
 
     <div class="doc doc-contents ">
 
+        <p>Build or verify on-disk FASTA sequence indexes without retaining full dicts.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="pyensembl.SequenceData.upgrade_index" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">upgrade_index</span>
+
+
+<a href="#pyensembl.SequenceData.upgrade_index" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">upgrade_index</span><span class="p">(</span><span class="n">show_progress</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Upgrade legacy <code>.json.gz</code> or <code>.pickle</code> caches to <code>.seq.sqlite</code> in place.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>True</code> if at least one FASTA index was upgraded, <code>False</code> if all
+FASTA sources already had valid <code>.seq.sqlite</code> indexes.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
 
     </div>
 
@@ -5111,7 +5270,50 @@ rebuilt caches are always published in the safe <code>.json.gz</code> format.</p
 
     <div class="doc doc-contents ">
 
-        <p>Get sequence associated with given ID or return None if missing</p>
+        <p>Get sequence associated with given ID or return None if missing.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="pyensembl.SequenceData.sequence_length" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">sequence_length</span>
+
+
+<a href="#pyensembl.SequenceData.sequence_length" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">sequence_length</span><span class="p">(</span><span class="n">sequence_id</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return character length of <code>sequence_id</code> or <code>None</code> if absent.</p>
+<p>Uses indexed metadata (<code>.seq.sqlite</code> or streamed legacy <code>.json.gz</code>
+lengths) so callers such as :attr:<code>Transcript.complete</code> never load
+full sequence strings into memory.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="pyensembl.SequenceData.preferred_versioned_id" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">preferred_versioned_id</span>
+
+
+<a href="#pyensembl.SequenceData.preferred_versioned_id" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">preferred_versioned_id</span><span class="p">(</span><span class="n">bare_id</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return the preferred versioned FASTA ID matching bare <code>bare_id</code>, or <code>None</code>.</p>
 
 
     </div>
@@ -5179,7 +5381,7 @@ different version or none.</p>
 <code>None</code> if the header didn't carry a version (e.g. older Ensembl
 releases) or the ID isn't in the FASTA.</p>
 <p>Accepts either the versioned or bare form of an ENS ID — the
-bare form is resolved through <code>_stripped_index</code>.</p>
+bare form is resolved through versioned-ID metadata.</p>
 
 
     </div>

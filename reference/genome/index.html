@@ -8203,11 +8203,12 @@ rebuilding or modifying pre-existing indexes. Never downloads files.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Upgrade pre-2.47 SQLite metadata columns (<code>tag</code>, <code>transl_table</code>) in place (#593).</p>
-<p>Adds missing metadata columns to an existing writable schema-3 SQLite
-index from one streaming GTF scan instead of rebuilding the entire
-database, eliminating per-process GTF fallback scans for spawned
-workers.</p>
+        <p>Upgrade annotation SQLite metadata columns and legacy FASTA caches in place (#593, #605).</p>
+<p>Adds missing metadata columns (<code>tag</code>, <code>transl_table</code>) to an existing
+writable schema-3 GTF SQLite index from one streaming GTF scan, and
+converts legacy <code>.json.gz</code> / <code>.pickle</code> FASTA caches into canonical
+on-demand <code>.seq.sqlite</code> indexes so spawned workers avoid loading full
+sequence dictionaries into RAM.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -8225,8 +8226,8 @@ workers.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>True</code> if the index was upgraded, <code>False</code> if it was already
-current or no GTF is configured.</p>
+                <p><code>True</code> if the GTF database or any FASTA index was upgraded,
+<code>False</code> if all indexes were already current.</p>
               </div>
             </td>
           </tr>
