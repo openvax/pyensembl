@@ -323,25 +323,32 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
         return self._annotation_transcript_tags.get(transcript_id)
 
     def upgrade_index(self) -> bool:
-        """Upgrade pre-2.47 SQLite metadata columns (``tag``, ``transl_table``) in place (#593).
+        """Upgrade annotation SQLite metadata columns and legacy FASTA caches in place (#593, #605).
 
-        Adds missing metadata columns to an existing writable schema-3 SQLite
-        index from one streaming GTF scan instead of rebuilding the entire
-        database, eliminating per-process GTF fallback scans for spawned
-        workers.
+        Adds missing metadata columns (``tag``, ``transl_table``) to an existing
+        writable schema-3 GTF SQLite index from one streaming GTF scan, and
+        converts legacy ``.json.gz`` / ``.pickle`` FASTA caches into canonical
+        on-demand ``.seq.sqlite`` indexes so spawned workers avoid loading full
+        sequence dictionaries into RAM.
 
         Returns
         -------
         bool
-            ``True`` if the index was upgraded, ``False`` if it was already
-            current or no GTF is configured.
+            ``True`` if the GTF database or any FASTA index was upgraded,
+            ``False`` if all indexes were already current.
         """
-        if not self.requires_gtf:
-            return False
-        upgraded = self.db.upgrade_metadata_columns()
-        if upgraded:
-            self._annotation_genetic_codes = None
-            self._annotation_transcript_tags = None
+        upgraded = False
+        if self.requires_gtf:
+            if self.db.upgrade_metadata_columns():
+                self._annotation_genetic_codes = None
+                self._annotation_transcript_tags = None
+                upgraded = True
+        if self.requires_transcript_fasta:
+            if self.transcript_sequences.upgrade_index():
+                upgraded = True
+        if self.requires_protein_fasta:
+            if self.protein_sequences.upgrade_index():
+                upgraded = True
         return upgraded
 
     def _make_genome_fasta(self, source):
@@ -565,6 +572,10 @@ class Genome(GenomeQueryMixin, GenomeFilesMixin, Serializable):
         """Close resources opened by this genome."""
         if self._db is not None:
             self._db.close()
+        if self._transcript_sequences is not None:
+            self._transcript_sequences.close()
+        if self._protein_sequences is not None:
+            self._protein_sequences.close()
         if self._genome_fasta is not None:
             self._genome_fasta.close()
 
