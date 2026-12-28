@@ -3,6 +3,12 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.48.5
+
+- Store newly built FASTA sequence caches as block-compressed, on-demand SQLite indexes (`.seq.sqlite`) with bounded LRU caches via `FastaSequenceIndex` so single-transcript/protein lookups, membership checks, and version lookups avoid retaining multi-hundred-megabyte FASTA dictionaries in RAM (#605).
+- Compute `Transcript.complete` from cached SQLite start/stop codon offsets and `SequenceData.sequence_length()` without materializing full cDNA/ncRNA sequences in memory, including streaming length scans on legacy `.json.gz` caches (#605).
+- Extend `Genome.upgrade_index()` to upgrade legacy `.json.gz` / `.pickle` FASTA caches to `.seq.sqlite` in place while preserving full offline read-only compatibility for existing caches.
+
 ## 2.48.3
 
 - Preserve explicit cache directories and local annotation paths in JSON, including `pathlib.Path` inputs. Resolve relative cache directories when constructed so later working-directory changes cannot redirect cleanup (#599).

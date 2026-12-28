@@ -18,7 +18,10 @@ from .common import memoize, merge_intervals
 from .exon import Exon
 from .genetic_code import compartment_for_contig, genetic_code
 from .locus_with_genome import LocusWithGenome
-from .sequence_data import lookup_sequence_with_version_fallback
+from .sequence_data import (
+    lookup_sequence_length_with_version_fallback,
+    lookup_sequence_with_version_fallback,
+)
 from .transcript_tags import parse_ccds_id, parse_transcript_tags
 from .versioned_ids import format_versioned_id
 
@@ -598,14 +601,31 @@ class Transcript(LocusWithGenome):
         annotation has no stop codon; see
         ``stop_codon_completed_by_polyadenylation``.
         """
-        return (
+        if not (
             self.contains_start_codon
             and self.start_codon_complete
             and self.contains_stop_codon
             and self.stop_codon_complete
-            and self.coding_sequence is not None
-            and len(self.coding_sequence) % 3 == 0
-        )
+        ):
+            return False
+        if "coding_sequence" in self.__dict__:
+            coding_sequence = self.__dict__["coding_sequence"]
+            return coding_sequence is not None and len(coding_sequence) % 3 == 0
+        if "sequence" in self.__dict__:
+            seq = self.__dict__["sequence"]
+            seq_len = None if seq is None else len(seq)
+        else:
+            seq_len = lookup_sequence_length_with_version_fallback(
+                self.genome.transcript_sequences,
+                self.transcript_id,
+                version=self.transcript_version,
+            )
+        if seq_len is None:
+            return False
+        start = self.first_start_codon_spliced_offset
+        end = self.last_stop_codon_spliced_offset
+        cds_len = max(0, min(seq_len, end + 1) - start)
+        return cds_len % 3 == 0
 
     @cached_property
     def sequence(self):

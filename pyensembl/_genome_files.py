@@ -26,6 +26,7 @@ from datacache import FileValidationError
 
 from .database import Database, annotation_db_filename, is_complete_database
 from .download_cache import inspect_data_file, same_file_bytes
+from .fasta_cache import FASTA_INDEX_SUFFIX, is_complete_fasta_index
 from .genome_fasta import format_contig_coverage_warning
 from .sequence_data import SequenceData, fasta_index_files, fasta_index_path
 
@@ -36,19 +37,28 @@ logger = logging.getLogger("pyensembl.genome")
 def inspect_annotation_index(path, gtf_path=None, source=None):
     """Inspect an annotation index file, validating SQLite completeness when applicable."""
     inspection = inspect_data_file(path)
-    if (
-        inspection.status == "available"
-        and path.endswith(".db")
-        and not is_complete_database(path, gtf_path=gtf_path, source=source)
-    ):
-        return replace(
-            inspection,
-            status="corrupt",
-            error=FileValidationError(
-                path,
-                "incomplete, incompatible, or stale annotation database; rebuild the index",
-            ),
-        )
+    if inspection.status == "available":
+        if path.endswith(FASTA_INDEX_SUFFIX):
+            if not is_complete_fasta_index(path):
+                return replace(
+                    inspection,
+                    status="corrupt",
+                    error=FileValidationError(
+                        path,
+                        "incomplete or corrupt FASTA sequence index; rebuild the index",
+                    ),
+                )
+        elif path.endswith(".db") and not is_complete_database(
+            path, gtf_path=gtf_path, source=source
+        ):
+            return replace(
+                inspection,
+                status="corrupt",
+                error=FileValidationError(
+                    path,
+                    "incomplete, incompatible, or stale annotation database; rebuild the index",
+                ),
+            )
     return inspection
 
 
