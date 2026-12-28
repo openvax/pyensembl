@@ -197,3 +197,127 @@ def test_cross_file_identical_duplicate_ids_remain_order_independent(tmp_path):
     v = SequenceData([str(b), str(a)], cache_directory_path=str(tmp_path / "c2"))
     assert u == v and hash(u) == hash(v)
     assert u.fasta_dictionary == v.fasta_dictionary == {"x": "AA", "only_a": "TT", "only_b": "GG"}
+
+
+@pytest.mark.parametrize("with_gene_name", [True, False])
+def test_transcript_to_gene_map_rejects_conflicting_versions_in_both_orders(
+    tmp_path, with_gene_name
+):
+    """#602: Conflicting normalized transcript-to-gene mappings raise deterministically before caching."""
+    messages = []
+    for order in ((1, 2), (2, 1)):
+        run_dir = tmp_path / f"conflict_{with_gene_name}_{order[0]}_{order[1]}"
+        run_dir.mkdir()
+        gtf = run_dir / "data.gtf"
+        lines = []
+        for i in order:
+            attrs = (
+                f'gene_id "ENSG0000000000{i}.{i}"; '
+                f'transcript_id "ENST00000000001.{i}";'
+            )
+            if with_gene_name:
+                attrs += f' gene_name "GENE{i}";'
+            lines.append(f"1\ttest\ttranscript\t{i * 100}\t{i * 100 + 9}\t.\t+\t.\t{attrs}\n")
+        gtf.write_text("".join(lines))
+
+        genome = Genome(
+            reference_name="reference",
+            annotation_name=f"custom_{with_gene_name}_{order[0]}_{order[1]}",
+            gtf_path_or_url=str(gtf),
+            cache_directory_path=str(run_dir / "cache"),
+        )
+        genome.index()
+        try:
+            assert genome.db.column_exists("transcript", "gene_name") is with_gene_name
+            with pytest.raises(ValueError, match="ENST00000000001") as exc_info:
+                genome.transcript_to_gene_map()
+            msg = str(exc_info.value)
+            assert "ENST00000000001.1" in msg
+            assert "ENST00000000001.2" in msg
+            assert "ENSG00000000001.1" in msg
+            assert "ENSG00000000002.2" in msg
+            if with_gene_name:
+                assert "GENE1" in msg and "GENE2" in msg
+            # Nothing partial may be cached after a failed build.
+            assert genome._transcript_to_gene_map is None
+            with pytest.raises(ValueError, match="ENST00000000001"):
+                genome.transcript_to_gene_map(["ENST00000000001.1"])
+            assert genome._transcript_to_gene_map is None
+            messages.append(msg)
+        finally:
+            genome.close()
+
+    assert messages[0] == messages[1]
+
+
+def test_transcript_to_gene_map_rejects_conflicting_gene_names_for_same_gene(tmp_path):
+    """#602: Same normalized gene_id with conflicting gene_name raises in both row orders."""
+    messages = []
+    for order in ((1, 2), (2, 1)):
+        run_dir = tmp_path / f"name_conflict_{order[0]}_{order[1]}"
+        run_dir.mkdir()
+        gtf = run_dir / "data.gtf"
+        gtf.write_text(
+            "".join(
+                f'1\ttest\ttranscript\t{i * 100}\t{i * 100 + 9}\t.\t+\t.\t'
+                f'gene_id "ENSG00000000001.{i}"; transcript_id "ENST00000000001.{i}"; '
+                f'gene_name "GENE{i}";\n'
+                for i in order
+            )
+        )
+        genome = Genome(
+            reference_name="reference",
+            annotation_name=f"name_conflict_{order[0]}_{order[1]}",
+            gtf_path_or_url=str(gtf),
+            cache_directory_path=str(run_dir / "cache"),
+        )
+        genome.index()
+        try:
+            with pytest.raises(ValueError, match="ENST00000000001") as exc_info:
+                genome.transcript_to_gene_map()
+            msg = str(exc_info.value)
+            assert "GENE1" in msg and "GENE2" in msg
+            assert genome._transcript_to_gene_map is None
+            messages.append(msg)
+        finally:
+            genome.close()
+    assert messages[0] == messages[1]
+
+
+@pytest.mark.parametrize("with_gene_name", [True, False])
+def test_transcript_to_gene_map_allows_agreeing_duplicate_versions(tmp_path, with_gene_name):
+    """#602: Multiple rows normalizing to the same transcript and gene assignment succeed in both orders."""
+    results = []
+    for order in ((1, 2), (2, 1)):
+        run_dir = tmp_path / f"agree_{with_gene_name}_{order[0]}_{order[1]}"
+        run_dir.mkdir()
+        gtf = run_dir / "data.gtf"
+        lines = []
+        for i in order:
+            attrs = (
+                f'gene_id "ENSG00000000001.{i}"; '
+                f'transcript_id "ENST00000000001.{i}";'
+            )
+            if with_gene_name:
+                attrs += ' gene_name "GENE1";'
+            lines.append(f"1\ttest\ttranscript\t{i * 100}\t{i * 100 + 9}\t.\t+\t.\t{attrs}\n")
+        gtf.write_text("".join(lines))
+
+        genome = Genome(
+            reference_name="reference",
+            annotation_name=f"agree_{with_gene_name}_{order[0]}_{order[1]}",
+            gtf_path_or_url=str(gtf),
+            cache_directory_path=str(run_dir / "cache"),
+        )
+        genome.index()
+        try:
+            assert genome.db.column_exists("transcript", "gene_name") is with_gene_name
+            expected_name = "GENE1" if with_gene_name else ""
+            mapping = genome.transcript_to_gene_map()
+            assert mapping == {"ENST00000000001": ("ENSG00000000001", expected_name)}
+            assert genome.transcript_to_gene_map(["ENST00000000001.1"]) == mapping
+            results.append(mapping)
+        finally:
+            genome.close()
+
+    assert results[0] == results[1]

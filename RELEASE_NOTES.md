@@ -3,6 +3,10 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.48.6
+
+- Detect and reject conflicting normalized transcript-to-gene assignments in `Genome.transcript_to_gene_map()` before caching, reporting the original transcript and gene IDs deterministically regardless of GTF row order (both with and without a `gene_name` column) while permitting agreeing duplicate rows (#602).
+
 ## 2.48.5
 
 - Store newly built FASTA sequence caches as block-compressed, on-demand SQLite indexes (`.seq.sqlite`) with bounded LRU caches via `FastaSequenceIndex` so single-transcript/protein lookups, membership checks, and version lookups avoid retaining multi-hundred-megabyte FASTA dictionaries in RAM (#605).
