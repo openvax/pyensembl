@@ -1264,6 +1264,12 @@ class GenomeQueryMixin:
         -------
         dict of str to tuple of (str, str)
             Mapping from normalized transcript ID to ``(gene_id, gene_name)``.
+
+        Raises
+        ------
+        ValueError
+            If multiple transcript rows normalize to the same transcript ID
+            with conflicting normalized ``(gene_id, gene_name)`` assignments.
         """
         full_map = getattr(self, "_transcript_to_gene_map", None)
         if full_map is None:
@@ -1276,30 +1282,57 @@ class GenomeQueryMixin:
                     rows = self.db.run_sql_query(
                         "SELECT transcript_id, gene_id, gene_name FROM transcript"
                     )
-                    for tx_id, gene_id, gene_name in rows:
-                        if not tx_id:
-                            continue
-                        norm_tx = normalize_ensembl_id(tx_id, preserve_par_y=True)
-                        norm_gene = (
-                            normalize_ensembl_id(gene_id, preserve_par_y=True)
-                            if gene_id
-                            else ""
-                        )
-                        full_map[norm_tx] = (norm_gene, gene_name or "")
                 else:
-                    rows = self.db.run_sql_query(
-                        "SELECT transcript_id, gene_id FROM transcript"
-                    )
-                    for tx_id, gene_id in rows:
-                        if not tx_id:
-                            continue
-                        norm_tx = normalize_ensembl_id(tx_id, preserve_par_y=True)
-                        norm_gene = (
-                            normalize_ensembl_id(gene_id, preserve_par_y=True)
-                            if gene_id
-                            else ""
+                    rows = [
+                        (tx_id, gene_id, "")
+                        for tx_id, gene_id in self.db.run_sql_query(
+                            "SELECT transcript_id, gene_id FROM transcript"
                         )
-                        full_map[norm_tx] = (norm_gene, "")
+                    ]
+                conflicts: set[str] = set()
+                for tx_id, gene_id, gene_name in rows:
+                    if not tx_id:
+                        continue
+                    norm_tx = normalize_ensembl_id(tx_id, preserve_par_y=True)
+                    norm_gene = (
+                        normalize_ensembl_id(gene_id, preserve_par_y=True)
+                        if gene_id
+                        else ""
+                    )
+                    entry = (norm_gene, gene_name or "")
+                    existing = full_map.get(norm_tx)
+                    if existing is None:
+                        full_map[norm_tx] = entry
+                    elif existing != entry:
+                        conflicts.add(norm_tx)
+                if conflicts:
+                    first_norm_tx = sorted(conflicts)[0]
+                    conflicting_rows = sorted(
+                        {
+                            (raw_tx, raw_gene or "", raw_name or "")
+                            for raw_tx, raw_gene, raw_name in rows
+                            if raw_tx
+                            and normalize_ensembl_id(raw_tx, preserve_par_y=True)
+                            == first_norm_tx
+                        }
+                    )
+                    details = ", ".join(
+                        (
+                            f"{raw_tx!r} -> ({raw_gene!r}, {raw_name!r})"
+                            if has_gene_name
+                            else f"{raw_tx!r} -> {raw_gene!r}"
+                        )
+                        for raw_tx, raw_gene, raw_name in conflicting_rows
+                    )
+                    extra = (
+                        f" (and {len(conflicts) - 1} other conflicting transcript ID(s))"
+                        if len(conflicts) > 1
+                        else ""
+                    )
+                    raise ValueError(
+                        f"Conflicting gene assignments for normalized transcript ID "
+                        f"{first_norm_tx!r}: {details}{extra}"
+                    )
             self._transcript_to_gene_map = full_map
 
         if transcript_ids is None:
