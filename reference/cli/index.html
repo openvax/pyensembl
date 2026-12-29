@@ -1289,105 +1289,56 @@ Dated releases of the new platform use <code>--release YYYY_MM</code>, e.g.
 <code>--release 2026_04</code>; other new-platform datasets use the Python constructor
 described in the <a href="../../guides/assembly-selection/#dated-releases">platform guide</a>.</p>
 <h2 id="commands-and-options">Commands and options<a class="headerlink" href="#commands-and-options" title="Permanent link">&para;</a></h2>
-<p>This is the complete help output for the documented package version. Run
-<code>pyensembl --help</code> for the version installed in your environment.</p>
+<p>Run <code>pyensembl ACTION --help</code> for the options accepted by each action, for
+example <code>pyensembl inspect --help</code>. Global options such as <code>--offline</code> can go
+before or after the action. Use <code>--release</code> and <code>--species</code> with <code>inspect</code>
+to select datasets. <code>list</code> shows all installations.</p>
+<p><code>prune</code> covers the entire shared reference DNA cache. Preview its candidates
+with <code>pyensembl prune --dry-run</code>. Selectors such as <code>--release</code> are rejected.</p>
 <div class="highlight"><pre><span></span><code>usage: pyensembl ACTION [options]
 
-Install and manage the genome data PyEnsembl uses.
-
-positional arguments:
-  ACTION                one of the actions listed below
+Manage genome data. Run pyensembl ACTION --help for action-specific options.
 
 options:
-  -h, --help            show this help message and exit
-  --version             show program's version number and exit
-  -v, --verbose         Show detailed progress, including download and
-                        database steps
-  --json                With list, inspect, available, or verify, print JSON
-  --overwrite           Force download and indexing even if files already
-                        exist locally
-  --reference-name REFERENCE_NAME
-                        Reference assembly, e.g. GRCh37 (case-insensitive for
-                        Ensembl). Selects its newest supported release unless
-                        --release is given; with custom source files, names
-                        the custom reference.
-  --refresh             With available, refresh dated listings from Ensembl
-  --check-remote        With verify, compare recorded MD5s with current
-                        upstream manifests
+  -h, --help          show this help message and exit
 
-Ensembl release options:
-  --release RELEASE [RELEASE ...]
-                        Ensembl release version(s): numbered, YYYY_MM, or opt-
-                        in latest on the new Ensembl platform; required for
-                        deletion (install default=newest supported release for
-                        --reference-name, otherwise for each species)
-  --species SPECIES [SPECIES ...]
-                        Which species to download Ensembl data for
-                        (default=inferred from --reference-name, otherwise
-                        human)
-  --assembly ASSEMBLY   Optional build, full assembly name, or versioned
-                        GCA/GCF accession
-  --assembly-accession ASSEMBLY_ACCESSION
-                        Explicit accession (uses the compatible accession
-                        cache layout)
-  --provider PROVIDER   Annotation provider for a dated release
-  --server SERVER       Mirror root preserving Ensembl's directory structure
-                        (advanced)
-  --include-alt, --no-include-alt
-                        Select dated annotation coverage explicitly
-  --cache-reference-name CACHE_REFERENCE_NAME
-                        Preserve a custom reference label when reopening an
-                        accession dataset
-  --cache-directory CACHE_DIRECTORY
-                        Explicit existing cache directory for one selected
-                        dataset
-  --custom-mirror CUSTOM_MIRROR
-                        Flat mirror URL/directory; repeat it to reuse mirror
-                        data. In Python use
-                        EnsemblRelease(...).with_mirror(URL). New mirror
-                        caches are separate from default EnsemblRelease
-                        caches.
+  --version           show program's version number and exit
 
-Custom genome options:
-  --annotation-name ANNOTATION_NAME
-                        Name of annotation source (e.g. refseq)
-  --annotation-version ANNOTATION_VERSION
-                        Version of annotation database
-  --gtf GTF             URL or local path to a GTF file containing
-                        annotations.
-  --transcript-fasta TRANSCRIPT_FASTA
-                        URL or local path to a FASTA files containing the
-                        transcript data. This option can be specified multiple
-                        times for multiple FASTA files.
-  --protein-fasta PROTEIN_FASTA
-                        URL or local path to a FASTA file containing protein
-                        data.
+  -v, --verbose       Show detailed progress, including download and database
+                      steps
 
-Optional reference DNA:
-  --with-genome-fasta   Also download and index reference DNA (several GB for
-                        human)
-  --only-genome-fasta   Download/index only reference DNA, without annotation
-                        or transcript data
-  --genome-fasta-path GENOME_FASTA_PATH
-                        Attach a local reference FASTA; custom Genome sources
-                        also accept a URL
-  --genome-fasta-type {toplevel,primary_assembly}
-                        Toplevel includes patch/haplotype contigs (default)
-  --masked {none,soft,hard}
-                        Masking of downloaded reference DNA (default: none)
-  --check-genome-fasta  With list or inspect, check DNA indexes without
-                        downloading or rebuilding
-  --dry-run             With prune, report candidates without deleting files
+  --json              Print JSON for list, dirs, inspect, available or verify
+
+  --offline           Forbid remote downloads (equivalent to
+                      OPENVAX_OFFLINE=1)
 
 actions:
-  install             download and index genome data (skips what is already done)
-  list                show installed genomes, whether they are indexed, and their DNA
-  inspect             inspect selected source files, indexes, and download provenance offline
-  verify              verify recorded dated-annotation checksums without repair
-  available           show supported species, assemblies, and Ensembl releases
-  delete-index-files  delete indexes, keeping downloaded files (needs --release)
-  delete-all-files    delete all of a genome's local data (needs --release)
-  prune               delete shared reference DNA that no installed release uses
+  ACTION
+    install           download and index genome data (skips what is already
+                      done)
+
+    list              show installed genomes, whether they are indexed, and
+                      their DNA
+
+    dirs              show where PyEnsembl's cache lives, why it resolved
+                      there, and disk usage
+
+    inspect           inspect selected source files, indexes, and download
+                      provenance offline
+
+    verify            verify recorded dated-annotation checksums without
+                      repair
+
+    available         show supported species, assemblies, and Ensembl releases
+
+    delete-index-files
+                      delete indexes, keeping downloaded files (needs
+                      --release)
+
+    delete-all-files  delete all of a genome's local data (needs --release)
+
+    prune             delete shared reference DNA that no installed release
+                      uses
 
 examples:
   pyensembl install --release 75 77                     human releases 75 and 77
@@ -1398,7 +1349,7 @@ examples:
   pyensembl install --reference-name GRCh38 --annotation-name my_genes \
       --gtf URL_OR_PATH --transcript-fasta URL_OR_PATH  a custom genome
   pyensembl list
-  pyensembl list --json
+  pyensembl dirs --json
   pyensembl inspect --release 93 --json
   pyensembl delete-all-files --release 75
   pyensembl prune --dry-run
