@@ -76,16 +76,18 @@ def make_cache(root):
 
 
 def test_options_and_actions_complete(tmp_path):
-    options = complete("pyensembl --", tmp_path / "cache", tmp_path)
+    options = complete("pyensembl install --", tmp_path / "cache", tmp_path)
     for option in (
         "--release",
         "--species",
         "--reference-name",
         "--with-genome-fasta",
-        "--json",
         "--offline",
     ):
         assert option in options
+    assert "--json" in complete("pyensembl list --", tmp_path / "cache", tmp_path)
+    prune = complete("pyensembl prune --", tmp_path / "cache", tmp_path)
+    assert "--dry-run" in prune and "--release" not in prune
     actions = complete("pyensembl ", tmp_path / "cache", tmp_path)
     for action in (
         "install",
@@ -104,11 +106,11 @@ def test_options_and_actions_complete(tmp_path):
 
 def test_release_completes_installed_releases(tmp_path):
     cache = make_cache(tmp_path / "cache")
-    assert complete("pyensembl list --release ", cache, tmp_path) == [
+    assert complete("pyensembl inspect --release ", cache, tmp_path) == [
         "75", "93", "110", "2020_10", "2026_04",
     ]
     assert complete("pyensembl delete-all-files --release 9", cache, tmp_path) == ["93"]
-    assert complete("pyensembl list --release ", tmp_path / "empty", tmp_path) == []
+    assert complete("pyensembl inspect --release ", tmp_path / "empty", tmp_path) == []
 
 
 def test_installed_releases_reads_directory_names_only(tmp_path):

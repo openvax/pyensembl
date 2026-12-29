@@ -23,18 +23,21 @@ from .help import HelpArgumentParser
 
 DELETE_ACTIONS = ("delete-all-files", "delete-index-files")
 
-ACTIONS_AND_EXAMPLES = """\
-actions:
-  install             download and index genome data (skips what is already done)
-  list                show installed genomes, whether they are indexed, and their DNA
-  dirs                show where PyEnsembl's cache lives, why it resolved there, and disk usage
-  inspect             inspect selected source files, indexes, and download provenance offline
-  verify              verify recorded dated-annotation checksums without repair
-  available           show supported species, assemblies, and Ensembl releases
-  delete-index-files  delete indexes, keeping downloaded files (needs --release)
-  delete-all-files    delete all of a genome's local data (needs --release)
-  prune               delete shared reference DNA that no installed release uses
+JSON_ACTIONS = ("list", "dirs", "inspect", "available", "verify")
 
+ACTIONS = {
+    "install": "download and index genome data (skips what is already done)",
+    "list": "show installed genomes, whether they are indexed, and their DNA",
+    "dirs": "show where PyEnsembl's cache lives, why it resolved there, and disk usage",
+    "inspect": "inspect selected source files, indexes, and download provenance offline",
+    "verify": "verify recorded dated-annotation checksums without repair",
+    "available": "show supported species, assemblies, and Ensembl releases",
+    "delete-index-files": "delete indexes, keeping downloaded files (needs --release)",
+    "delete-all-files": "delete all of a genome's local data (needs --release)",
+    "prune": "delete shared reference DNA that no installed release uses",
+}
+
+EXAMPLES = """\
 examples:
   pyensembl install --release 75 77                     human releases 75 and 77
   pyensembl install --release 110 --species mouse       a mouse release
@@ -166,21 +169,8 @@ def complete_species(prefix, **kwargs):
     return sorted(names)
 
 
-def build_parser():
-    """Construct and return the ``pyensembl`` CLI :class:`argparse.ArgumentParser`.
-
-    Returns
-    -------
-    argparse.ArgumentParser
-        Configured parser with all actions, groups, and argcomplete completers.
-    """
-    argument_parser = HelpArgumentParser(
-        prog="pyensembl",
-        usage="%(prog)s ACTION [options]",
-        description="Install and manage the genome data PyEnsembl uses.",
-        epilog=ACTIONS_AND_EXAMPLES,
-    )
-
+def add_global_options(argument_parser, *, json_output):
+    """Allow globals on either side of an action without resetting earlier values."""
     argument_parser.add_argument(
         "--version",
         action="version",
@@ -191,49 +181,35 @@ def build_parser():
         "-v",
         "--verbose",
         action="store_true",
+        default=argparse.SUPPRESS,
         help="Show detailed progress, including download and database steps",
     )
 
     argument_parser.add_argument(
         "--json",
         action="store_true",
-        help="With list, dirs, inspect, available, or verify, print JSON",
+        default=argparse.SUPPRESS,
+        help="Print JSON for list, dirs, inspect, available or verify" if json_output else argparse.SUPPRESS,
     )
 
     argument_parser.add_argument(
         "--offline",
         action="store_true",
+        default=argparse.SUPPRESS,
         help="Forbid remote downloads (equivalent to OPENVAX_OFFLINE=1)",
     )
 
-    argument_parser.add_argument(
-        "--overwrite",
-        default=False,
-        action="store_true",
-        help="Force download and indexing even if files already exist locally",
-    )
 
+def add_selection_options(argument_parser, action):
+    """Register the dataset selectors consumed by this action."""
     release_group = argument_parser.add_argument_group("Ensembl release options")
-    release_action = release_group.add_argument(
-        "--release",
-        type=parse_release_argument,
-        nargs="+",
-        default=[],
-        help=(
-            "Ensembl release version(s): numbered, YYYY_MM, or opt-in latest on "
-            "the new Ensembl platform; required for deletion "
-            "(install default=newest supported release for --reference-name, "
-            "otherwise for each species)"
-        ),
-    )
-    setattr(release_action, "completer", complete_release)
-
     species_action = release_group.add_argument(
         "--species",
         default=[],
         nargs="+",
+        action="extend",
         help=(
-            "Which species to download Ensembl data for "
+            "Select species "
             "(default=inferred from --reference-name, otherwise human)"
         ),
     )
@@ -249,14 +225,39 @@ def build_parser():
     )
     release_group.add_argument("--provider", help="Annotation provider for a dated release")
     release_group.add_argument(
+        "--reference-name",
+        type=str,
+        default=None,
+        help=(
+            "Reference assembly, e.g. GRCh37 (case-insensitive for Ensembl)."
+        ),
+    )
+
+    release_group.add_argument(
+        "--include-alt", action=argparse.BooleanOptionalAction,
+        default=None, help="Select dated annotation coverage explicitly",
+    )
+    if action == "available":
+        return
+
+    release_action = release_group.add_argument(
+        "--release",
+        type=parse_release_argument,
+        nargs="+",
+        action="extend",
+        default=[],
+        help=(
+            "Ensembl release version(s): numbered, YYYY_MM, or opt-in latest on "
+            "the new Ensembl platform; required for deletion "
+            "(install default=newest supported release for --reference-name, "
+            "otherwise for each species)"
+        ),
+    )
+    setattr(release_action, "completer", complete_release)
+
+    release_group.add_argument(
         "--server",
         help="Mirror root preserving Ensembl's directory structure (advanced)",
-    )
-    release_group.add_argument(
-        "--include-alt",
-        action=argparse.BooleanOptionalAction,
-        default=None,
-        help="Select dated annotation coverage explicitly",
     )
     release_group.add_argument(
         "--cache-reference-name",
@@ -277,16 +278,8 @@ def build_parser():
         ),
     )
 
-    argument_parser.add_argument(
-        "--reference-name",
-        type=str,
-        default=None,
-        help=(
-            "Reference assembly, e.g. GRCh37 (case-insensitive for Ensembl). "
-            "Selects its newest supported release unless --release is given; "
-            "with custom source files, names the custom reference."
-        ),
-    )
+    if action == "verify":
+        return
 
     path_group = argument_parser.add_argument_group("Custom genome options")
 
@@ -310,7 +303,7 @@ def build_parser():
         type=str,
         action="append",
         default=[],
-        help="URL or local path to a FASTA files containing the transcript "
+        help="URL or local path to a FASTA file containing the transcript "
         "data. This option can be specified multiple times for multiple "
         "FASTA files.",
     )
@@ -327,13 +320,14 @@ def build_parser():
     dna_group.add_argument(
         "--with-genome-fasta",
         action="store_true",
-        help="Also download and index reference DNA (several GB for human)",
+        help="Include reference DNA (install downloads several GB for human)",
     )
-    dna_group.add_argument(
-        "--only-genome-fasta",
-        action="store_true",
-        help="Download/index only reference DNA, without annotation or transcript data",
-    )
+    if action == "install":
+        dna_group.add_argument(
+            "--only-genome-fasta",
+            action="store_true",
+            help="Download/index only reference DNA, without annotation or transcript data",
+        )
     dna_group.add_argument(
         "--genome-fasta-path",
         default=None,
@@ -351,46 +345,54 @@ def build_parser():
         default="none",
         help="Masking of downloaded reference DNA (default: none)",
     )
-    dna_group.add_argument(
-        "--check-genome-fasta",
-        action="store_true",
-        help="With list or inspect, check DNA indexes without downloading or rebuilding",
-    )
-    dna_group.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="With prune, report candidates without deleting files",
-    )
 
-    argument_parser.add_argument(
-        "action",
-        type=lambda arg: arg.lower().strip(),
-        choices=(
-            "install",
-            "list",
-            "dirs",
-            "inspect",
-            "verify",
-            "available",
-            "delete-index-files",
-            "delete-all-files",
-            "prune",
-        ),
-        metavar="ACTION",
-        help="one of the actions listed below",
-    )
 
-    argument_parser.add_argument(
-        "--refresh",
-        action="store_true",
-        help="With available, refresh dated listings from Ensembl",
+def build_parser():
+    """Build the action index and a parser for each supported operation."""
+    root = HelpArgumentParser(
+        prog="pyensembl",
+        usage="%(prog)s ACTION [options]",
+        description="Manage genome data. Run pyensembl ACTION --help for action-specific options.",
+        epilog=EXAMPLES,
     )
-    argument_parser.add_argument(
-        "--check-remote",
-        action="store_true",
-        help="With verify, compare recorded MD5s with current upstream manifests",
+    root.set_defaults(
+        verbose=False, offline=False, json=False, refresh=False, check_remote=False,
+        dry_run=False, release=[], only_genome_fasta=False, with_genome_fasta=False,
+        gtf=None, transcript_fasta=[], protein_fasta=[], annotation_name=None,
+        annotation_version=None, genome_fasta_path=None, genome_fasta_type="toplevel", masked="none",
     )
-    return argument_parser
+    commands = root.add_subparsers(prog=root.prog, title="actions", dest="action", metavar="ACTION", required=True)
+    add_global_options(root, json_output=True)
+    for name, description in ACTIONS.items():
+        command = commands.add_parser(
+            name, help=description, description=description, usage="%(prog)s [options]",
+        )
+        add_global_options(command, json_output=name in JSON_ACTIONS)
+        if name in ("install", "inspect", "verify", "available", *DELETE_ACTIONS):
+            add_selection_options(command, name)
+        if name in ("list", "inspect"):
+            command.add_argument(
+                "--check-genome-fasta", action="store_true",
+                help="Check DNA indexes without downloading or rebuilding",
+            )
+        if name == "install":
+            command.add_argument("--overwrite", action="store_true", help="Reinstall existing data")
+        elif name == "available":
+            command.add_argument("--refresh", action="store_true", help="Refresh Ensembl listings")
+        elif name == "verify":
+            command.add_argument(
+                "--check-remote", action="store_true",
+                help="Compare recorded MD5s with current upstream manifests",
+            )
+        elif name == "prune":
+            command.description = (
+                "Delete unused reference DNA across the shared cache for all species and releases. "
+                "Preview with pyensembl prune --dry-run."
+            )
+            command.add_argument(
+                "--dry-run", action="store_true", help="List candidates without deleting files",
+            )
+    return root
 
 
 parser = build_parser()
@@ -417,7 +419,7 @@ def validate_arguments(action, json_output, refresh, check_remote, releases):
     ValueError
         With the usage message when a flag does not fit the action.
     """
-    if json_output and action not in ("list", "dirs", "inspect", "available", "verify"):
+    if json_output and action not in JSON_ACTIONS:
         raise ValueError("--json requires list, dirs, inspect, available, or verify")
     if refresh and action != "available":
         raise ValueError("--refresh requires available")
