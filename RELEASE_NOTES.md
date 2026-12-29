@@ -3,6 +3,11 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.48.7
+
+- Allow callers to roll back `drop_all_tables(commit=False)` even when no transaction was open (#608).
+- Honor reserved SQLite names for every index in a batch when given a one-shot iterator (#609).
+
 ## 2.48.6
 
 - Detect and reject conflicting normalized transcript-to-gene assignments in `Genome.transcript_to_gene_map()` before caching, reporting the original transcript and gene IDs deterministically regardless of GTF row order (both with and without a `gene_name` column) while permitting agreeing duplicate rows (#602).

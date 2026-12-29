@@ -23,6 +23,29 @@ from pyensembl.sqlite_table import DatabaseTable
 from .sqlite_test_helpers import db_from_dataframe, db_from_dataframes
 
 
+@pytest.mark.parametrize("already_started", [False, True])
+def test_uncommitted_schema_drop_can_be_rolled_back(already_started):
+    with closing(SqliteDatabase(":memory:")) as db:
+        db.execute_sql("CREATE TABLE records (id INTEGER)")
+        db.execute_sql("CREATE VIEW ids AS SELECT id FROM records")
+        db.execute_sql("INSERT INTO records VALUES (1)", commit=True)
+        if already_started:
+            db.execute_sql("INSERT INTO records VALUES (2)")
+        db.drop_all_tables(commit=False, include_views=True)
+        assert not db.has_table("records")
+        db.connection.rollback()
+        assert db.connection.execute("SELECT * FROM ids").fetchall() == [(1,)]
+
+
+def test_create_indices_reserves_names_for_the_entire_batch():
+    with closing(SqliteDatabase(":memory:")) as db:
+        db.execute_sql("CREATE TABLE t (a INTEGER, b INTEGER)")
+        db.create_indices("t", [["a"], ["b"]], reserved_names=iter(["T_INDEX_B"]))
+        db.execute_sql("CREATE TABLE t_index_b (id INTEGER)")
+        names = {row[1] for row in db.connection.execute("PRAGMA index_list(t)")}
+        assert names == {"t_index_a", "t_index_b_2"}
+
+
 @pytest.mark.parametrize("dtype", ["int8", "int32", "int64", "uint32", "Int64", "boolean"])
 def test_numeric_scalars_are_stored_as_integers(tmp_path, dtype):
     values = [True, False] if dtype == "boolean" else [1, 2]

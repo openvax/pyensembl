@@ -133,6 +133,9 @@ class SqliteDatabase:
         ``commit=False`` lets the caller roll back the entire schema
         replacement. Ordinary version rebuilds retain views for compatibility.
         """
+        # SQLite does not start a transaction for DDL on its own.
+        if not commit and not self.connection.in_transaction:
+            self.connection.execute("BEGIN")
         if include_views:
             views = self.connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='view'"
@@ -410,6 +413,7 @@ class SqliteDatabase:
         """
         require_string(table_name, "table_name")
         indices = require_iterable_of(indices, (tuple, list))
+        reserved_names = tuple(reserved_names)
         for index_column_set in indices:
             self.create_index(
                 table_name, index_column_set, reserved_names=reserved_names
