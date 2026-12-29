@@ -106,7 +106,7 @@ def test_help_argument_parser_styles_tty_and_stays_plain_when_piped(monkeypatch)
     assert plain == cli_parser.format_help()
     assert "\033[" not in plain
     assert ANSI_BOLD + "usage:" + ANSI_RESET in styled
-    assert ANSI_BOLD_CYAN + "Ensembl release options:" + ANSI_RESET in styled
+    assert "Ensembl release options:" not in styled
     assert ANSI_BOLD_CYAN + "actions:" + ANSI_RESET in styled
     assert ANSI_BOLD_CYAN + "examples:" + ANSI_RESET in styled
     assert ANSI_CYAN + "--release" + ANSI_RESET in styled
@@ -385,3 +385,22 @@ def test_cli_help_reexports_datacache_cli_help_symbols():
     for name in shared_cli_help.__all__:
         assert getattr(pyensembl_cli_help, name) is getattr(shared_cli_help, name)
 
+
+
+@pytest.mark.parametrize("name,expected,absent", [
+    ("install", "--overwrite", "--dry-run"),
+    ("available", "--refresh", "--release "),
+    ("verify", "--check-remote", "--gtf"),
+    ("list", "--check-genome-fasta", "--species"),
+    ("inspect", "--check-genome-fasta", "--overwrite"),
+    ("prune", "--dry-run", "--release"),
+    ("dirs", "--json", "--gtf"),
+    ("delete-index-files", "--release", "--dry-run"),
+    ("delete-all-files", "--release", "--overwrite"),
+])
+def test_each_action_advertises_only_its_options(name, expected, absent, capsys):
+    with pytest.raises(SystemExit) as exc:
+        parser.parser.parse_args([name, "--help"])
+    assert exc.value.code == 0
+    help_text = capsys.readouterr().out
+    assert expected in help_text and absent not in help_text

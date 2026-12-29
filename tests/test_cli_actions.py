@@ -172,3 +172,26 @@ def test_run_reports_only_argument_mistakes_as_cli_errors(monkeypatch, capsys):
         main.main(["verify", "--release", "75"])
     assert exit_info.value.code == 2
     assert "requires an Ensembl release" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("preview", [[], ["--dry-run"]])
+@pytest.mark.parametrize("selector", [
+    ["--release", "110"], ["--species", "mouse"], ["--cache-directory", "/tmp"],
+])
+def test_prune_never_ignores_scope(selector, preview, monkeypatch, capsys):
+    monkeypatch.setattr(delete, "run_prune", lambda *_: pytest.fail("unexpected pruning"))
+    with pytest.raises(SystemExit) as exc:
+        main.main(["prune", *selector, *preview])
+    assert exc.value.code == 2
+    message = capsys.readouterr().err
+    assert selector[0] in message and "all species and releases" in message
+
+
+def test_scoped_options_preserve_globals_and_repeated_selectors():
+    args = parser.parser.parse_args([
+        "--offline", "--json", "inspect", "--verbose", "--release", "75", "77",
+        "--release", "110", "--species", "human", "--species", "mouse",
+    ])
+    assert args.offline and args.json and args.verbose
+    assert args.release == [75, 77, 110]
+    assert args.species == ["human", "mouse"]

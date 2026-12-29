@@ -3,6 +3,10 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.48.8
+
+- Show and validate options per action. Reject unsupported selectors before pruning shared DNA (#611).
+
 ## 2.48.7
 
 - Allow callers to roll back `drop_all_tables(commit=False)` even when no transaction was open (#608).

@@ -72,8 +72,6 @@ def run_action(args):
         except ValueError as error:
             active_parser.error(str(error))
         return
-    if args.dry_run:
-        active_parser.error("--dry-run requires prune")
     if (
         args.action in parser_module.DELETE_ACTIONS
         and not args.release
@@ -171,7 +169,15 @@ def main(argv=None):
     active_parser = parser_module.parser
     # When the shell asks for completions, this prints them and exits.
     argcomplete.autocomplete(active_parser)
-    args = active_parser.parse_args(argv)
+    args, unexpected = active_parser.parse_known_args(argv)
+    if unexpected:
+        message = "unrecognized arguments: " + " ".join(unexpected)
+        if args.action == "prune":
+            message += (
+                ". Prune covers all species and releases in the shared DNA cache. "
+                "Use pyensembl prune --dry-run to preview."
+            )
+        active_parser.error(message)
     logging_config.configure_logging(verbose=args.verbose)
     try:
         parser_module.validate_arguments(
