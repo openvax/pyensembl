@@ -3,6 +3,10 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.48.10
+
+- Run `pyensembl` without arguments to list the actions. If you mistype a flag before selecting an action, the error now identifies it (#616).
+
 ## 2.48.8
 
 - Show and validate options per action. Reject unsupported selectors before pruning shared DNA (#611).

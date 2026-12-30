@@ -361,7 +361,7 @@ def build_parser():
         gtf=None, transcript_fasta=[], protein_fasta=[], annotation_name=None,
         annotation_version=None, genome_fasta_path=None, genome_fasta_type="toplevel", masked="none",
     )
-    commands = root.add_subparsers(prog=root.prog, title="actions", dest="action", metavar="ACTION", required=True)
+    commands = root.add_subparsers(prog=root.prog, title="actions", dest="action", metavar="ACTION")
     add_global_options(root, json_output=True)
     for name, description in ACTIONS.items():
         command = commands.add_parser(
