@@ -17,6 +17,7 @@
 
 from contextlib import contextmanager
 import os
+import sys
 
 import argcomplete
 
@@ -169,6 +170,10 @@ def main(argv=None):
     active_parser = parser_module.parser
     # When the shell asks for completions, this prints them and exits.
     argcomplete.autocomplete(active_parser)
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if not argv:
+        active_parser.print_help()
+        return
     args, unexpected = active_parser.parse_known_args(argv)
     if unexpected:
         message = "unrecognized arguments: " + " ".join(unexpected)
@@ -178,6 +183,8 @@ def main(argv=None):
                 "Use pyensembl prune --dry-run to preview."
             )
         active_parser.error(message)
+    if args.action is None:
+        active_parser.error("the following arguments are required: ACTION")
     logging_config.configure_logging(verbose=args.verbose)
     try:
         parser_module.validate_arguments(

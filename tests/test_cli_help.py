@@ -155,7 +155,33 @@ def test_help_formatter_strips_rst_backticks():
     assert "--flag" in text
 
 
-def test_subprocess_help_when_piped_has_no_ansi_escapes(tmp_path):
+def test_empty_argv_shows_actions_without_opening_cache(tmp_path, monkeypatch, capsys):
+    cache = tmp_path / "missing"
+    monkeypatch.setenv("PYENSEMBL_CACHE_DIR", str(cache))
+    monkeypatch.setenv("OPENVAX_OFFLINE", "1")
+    shell.main([])
+    result = capsys.readouterr()
+    assert not result.err
+    assert "pyensembl ACTION --help" in result.out
+    assert all(name in result.out for name in parser.ACTIONS)
+    assert not cache.exists()
+
+
+@pytest.mark.parametrize("args, expected", [
+    (["--bogus-option"], "--bogus-option"),
+    (["--offline"], "ACTION"),
+    (["install", "--release"], "--release"),
+])
+def test_invalid_invocations_still_fail(args, expected, capsys):
+    with pytest.raises(SystemExit) as error:
+        shell.main(args)
+    assert error.value.code == 2
+    result = capsys.readouterr()
+    assert not result.out and expected in result.err
+
+
+@pytest.mark.parametrize("args", [[], ["--help"]])
+def test_subprocess_help_when_piped_has_no_ansi_escapes(tmp_path, args):
     command = Path(sys.executable).parent / ("pyensembl.exe" if os.name == "nt" else "pyensembl")
     existing_pythonpath = os.environ.get("PYTHONPATH")
     pythonpath = (
@@ -165,13 +191,14 @@ def test_subprocess_help_when_piped_has_no_ansi_escapes(tmp_path):
     )
     environment = dict(
         os.environ,
-        PYENSEMBL_CACHE_DIR=str(tmp_path),
+        PYENSEMBL_CACHE_DIR=str(tmp_path / "absent"),
+        OPENVAX_OFFLINE="1",
         PYTHONPATH=pythonpath,
         TERM="xterm-256color",
     )
     environment.pop("NO_COLOR", None)
     result = subprocess.run(
-        [str(command), "--help"],
+        [str(command), *args],
         env=environment,
         capture_output=True,
         text=True,
@@ -179,6 +206,8 @@ def test_subprocess_help_when_piped_has_no_ansi_escapes(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.startswith("usage: pyensembl ACTION [options]")
+    assert not result.stderr
+    assert not (tmp_path / "absent").exists()
     assert "\033[" not in result.stdout
 
 
