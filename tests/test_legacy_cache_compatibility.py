@@ -157,3 +157,30 @@ def test_explicit_download_keeps_legacy_files_and_switches_loaded_genome(tmp_pat
     with Genome(**settings) as reopened:
         assert reopened.installed()
         assert reopened.gene_name_of_gene_id("g1") == "NEW"
+
+
+def test_suite_prepares_legacy_indexes_only_in_controller(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import pyensembl
+    from .conftest import pytest_configure
+
+    directory = tmp_path / "cache"
+    settings = legacy_genome(directory, "https://example.invalid/")
+    monkeypatch.setattr(pyensembl, "EnsemblRelease", lambda *a, **kw: Genome(**settings))
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    before = snapshot(directory)
+    config = SimpleNamespace(option=SimpleNamespace(collectonly=True))
+    pytest_configure(config)
+    config.option.collectonly = False
+    pytest_configure(SimpleNamespace(workerinput={}, option=config.option))
+    assert snapshot(directory) == before
+    pytest_configure(config)
+    with Genome(**settings) as genome:
+        assert genome.transcript_sequence("t") == "ACGT"
+        assert genome.protein_sequence("p") == "MAV"
+        assert not genome.upgrade_index()
+    assert len(list(directory.glob("*.seq.sqlite"))) == 2
+    prepared = snapshot(directory)
+    pytest_configure(config)
+    assert snapshot(directory) == prepared
