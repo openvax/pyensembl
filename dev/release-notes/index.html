@@ -1098,6 +1098,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#24811" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.48.11
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#24810" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1779,6 +1790,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#24811" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.48.11
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#24810" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2384,6 +2406,11 @@
 <h1 id="release-notes">Release notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <p>Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as <a href="https://github.com/openvax/pyensembl/tags">Git tags</a>.</p>
+<h2 id="24811">2.48.11<a class="headerlink" href="#24811" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Avoid triggering <code>BareIdIndexView.__len__()</code> / full-table <code>_all_bare_ids()</code> SQLite scans on missing transcript or protein IDs in <code>lookup_sequence_with_version_fallback</code> and <code>lookup_sequence_length_with_version_fallback</code> (#614).</li>
+<li>Persist the sparse <code>transcript_id -&gt; translation_table</code> map in <code>_pyensembl_genetic_code_source</code> during indexing and <code>upgrade_index()</code>, replacing the unindexed full-table <code>CDS</code> scan in <code>AnnotationGeneticCodes.read_index()</code> with an O(1) metadata read while staying read-only compatible with older SQLite caches (#615).</li>
+</ul>
 <h2 id="24810">2.48.10<a class="headerlink" href="#24810" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Run <code>pyensembl</code> without arguments to list the actions. If you mistype a flag before selecting an action, the error now identifies it (#616).</li>
