@@ -275,3 +275,69 @@ def test_get_retries_on_concurrent_state_change_then_raises_if_unstable(tmp_path
     monkeypatch.setattr(reader_unstable, "file_state", lambda: (next(counter), None))
     with pytest.raises(OSError, match="Annotation changed while reading"):
         reader_unstable.get("ENST1")
+
+
+@pytest.mark.parametrize("cds_attr,expected", [("", 2), ('transl_table "5";', 5)])
+def test_read_index_reads_persisted_sparse_codes_without_scanning_cds(
+    tmp_path, monkeypatch, cds_attr, expected
+):
+    """Issue #615: read_index() must read persisted sparse map in O(1) without scanning CDS."""
+    from pyensembl import sqlite_helpers
+    from pyensembl.database import GENETIC_CODE_SOURCE_TABLE
+
+    write_gtf(tmp_path / "source.gtf", cds=cds_attr)
+    with open_genome(tmp_path) as genome:
+        genome.index()
+        db_path = genome.db.local_db_path
+
+    # Trace every SQL statement executed during read_index() and ensure CDS/transcript are never scanned.
+    executed_sql = []
+    orig_connect = sqlite_helpers.connect_if_correct_version
+
+    def tracing_connect(*args, **kwargs):
+        conn = orig_connect(*args, **kwargs)
+        if conn is not None:
+            conn.set_trace_callback(executed_sql.append)
+        return conn
+
+    monkeypatch.setattr(sqlite_helpers, "connect_if_correct_version", tracing_connect)
+    monkeypatch.setattr(
+        AnnotationGeneticCodes,
+        "read_gtf",
+        lambda self: pytest.fail("indexed DB must not fall back to GTF scan"),
+    )
+
+    with open_genome(tmp_path) as reopened:
+        assert reopened.transcript_by_id("ENST1").translation_table == expected
+
+    assert any(GENETIC_CODE_SOURCE_TABLE in sql for sql in executed_sql)
+    assert not any('FROM "CDS"' in sql or 'FROM "transcript"' in sql for sql in executed_sql)
+
+    # Simulate a pre-2.48.11 DB whose GENETIC_CODE_SOURCE_TABLE only has the state column.
+    with sqlite3.connect(db_path) as conn:
+        state_val = conn.execute(
+            f'SELECT state FROM "{GENETIC_CODE_SOURCE_TABLE}"'
+        ).fetchone()[0]
+        conn.execute(f'DROP TABLE "{GENETIC_CODE_SOURCE_TABLE}"')
+        conn.execute(f'CREATE TABLE "{GENETIC_CODE_SOURCE_TABLE}" (state TEXT)')
+        conn.execute(
+            f'INSERT INTO "{GENETIC_CODE_SOURCE_TABLE}" VALUES (?)', (state_val,)
+        )
+        conn.commit()
+
+    before = snapshot(tmp_path)
+    executed_sql.clear()
+    with open_genome(tmp_path) as legacy_open:
+        assert legacy_open.transcript_by_id("ENST1").translation_table == expected
+        # Pre-2.48.11 read-only fallback works without modifying the DB.
+        assert snapshot(tmp_path) == before
+        assert any('FROM "CDS"' in sql for sql in executed_sql)
+
+        # Explicit upgrade_index() persists the sparse map in place (idempotent).
+        assert legacy_open.upgrade_index() is True
+        assert legacy_open.upgrade_index() is False
+
+    executed_sql.clear()
+    with open_genome(tmp_path) as upgraded_open:
+        assert upgraded_open.transcript_by_id("ENST1").translation_table == expected
+    assert not any('FROM "CDS"' in sql or 'FROM "transcript"' in sql for sql in executed_sql)
