@@ -95,11 +95,12 @@ def lookup_sequence_with_version_fallback(sequence_data, identifier, version=Non
         versioned = preferred(identifier)
         if versioned is not None:
             return sequence_data.get(versioned)
-    stripped_index = getattr(sequence_data, "_stripped_index", None)
-    if stripped_index:
-        versioned = stripped_index.get(identifier)
-        if versioned is not None:
-            return sequence_data.get(versioned)
+    else:
+        stripped_index = getattr(sequence_data, "_stripped_index", None)
+        if stripped_index is not None:
+            versioned = stripped_index.get(identifier)
+            if versioned is not None:
+                return sequence_data.get(versioned)
     return None
 
 
@@ -139,11 +140,12 @@ def lookup_sequence_length_with_version_fallback(
         versioned = preferred(identifier)
         if versioned is not None:
             return get_length(versioned)
-    stripped_index = getattr(sequence_data, "_stripped_index", None)
-    if stripped_index:
-        versioned = stripped_index.get(identifier)
-        if versioned is not None:
-            return get_length(versioned)
+    else:
+        stripped_index = getattr(sequence_data, "_stripped_index", None)
+        if stripped_index is not None:
+            versioned = stripped_index.get(identifier)
+            if versioned is not None:
+                return get_length(versioned)
     return None
 
 
@@ -179,6 +181,15 @@ class BareIdIndexView(Mapping):
             ).fetchall()
             bare_ids.update(row[0] for row in rows)
         return bare_ids
+
+    def __bool__(self):
+        for _, idx in self._owner()._sequence_indexes or ():
+            row = idx._connect().execute(
+                "SELECT 1 FROM entries WHERE bare_id IS NOT NULL LIMIT 1"
+            ).fetchone()
+            if row is not None:
+                return True
+        return False
 
     def __iter__(self):
         return iter(self._all_bare_ids())
@@ -821,7 +832,9 @@ class SequenceData:
                         best_id = form
                         best_version = version
             return best_id
-        stripped_index = self._stripped_index or {}
+        stripped_index = self._stripped_index
+        if stripped_index is None:
+            return None
         return stripped_index.get(bare_id)
 
     def stored_id(self, sequence_id):
@@ -887,8 +900,8 @@ class SequenceData:
         version_conflicts = self._version_conflicts or {}
         if bare in version_conflicts:
             return version_conflicts[bare]
-        stripped_index = self._stripped_index or {}
-        if bare in stripped_index:
+        stripped_index = self._stripped_index
+        if stripped_index is not None and bare in stripped_index:
             return [stripped_index[bare]]
         return []
 
@@ -922,8 +935,8 @@ class SequenceData:
         version = versions.get(sequence_id)
         if version is not None:
             return version
-        stripped_index = self._stripped_index or {}
-        versioned = stripped_index.get(sequence_id)
+        stripped_index = self._stripped_index
+        versioned = None if stripped_index is None else stripped_index.get(sequence_id)
         if versioned is not None:
             return versions.get(versioned)
         return None

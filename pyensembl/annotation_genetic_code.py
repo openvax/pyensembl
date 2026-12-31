@@ -31,6 +31,65 @@ def add_translation_table_declarations(result, identifier, values):
         result.setdefault(identifier, set()).update(values)
 
 
+def extract_translation_table_declarations(dataframes):
+    """Extract the sparse ``transcript_id -> {raw values}`` map from indexed feature DataFrames.
+
+    Returns ``None`` when neither ``transcript`` nor ``CDS`` is present, when
+    required columns are absent, or when a declaration lacks ``transcript_id``
+    (preserving lazy error reporting on query time).
+    """
+    import pandas as pd
+
+    found_table = False
+    result = {}
+    for feature in ("transcript", "CDS"):
+        feature_df = dataframes.get(feature)
+        if feature_df is None:
+            continue
+        if not {"transcript_id", *_COLUMNS}.issubset(feature_df.columns):
+            return None
+        found_table = True
+        t1 = feature_df["transl_table"]
+        t2 = feature_df["translation_table"]
+        mask = (t1.notna() & (t1 != "")) | (t2.notna() & (t2 != ""))
+        if not bool(mask.any()):
+            continue
+        subset = feature_df.loc[mask, ["transcript_id", "transl_table", "translation_table"]]
+        for tid, v1, v2 in subset.itertuples(index=False, name=None):
+            raw_tid = None if pd.isna(tid) else str(tid)
+            clean_v1 = None if pd.isna(v1) else v1
+            clean_v2 = None if pd.isna(v2) else v2
+            values = [
+                item.strip()
+                for value in (clean_v1, clean_v2)
+                if value is not None
+                for item in str(value).split(",")
+                if item.strip()
+            ]
+            if not values:
+                continue
+            if not raw_tid or not raw_tid.strip():
+                return None
+            result.setdefault(raw_tid, set()).update(values)
+    return result if found_table else None
+
+
+def serialize_translation_table_declarations(declarations):
+    """Serialize a sparse ``transcript_id -> set[str]`` map to deterministic JSON."""
+    payload = {
+        str(tid): sorted(values)
+        for tid, values in sorted(declarations.items())
+        if values
+    }
+    return json.dumps(payload, separators=(",", ":"))
+
+
+def deserialize_translation_table_declarations(payload):
+    """Deserialize JSON stored in ``GENETIC_CODE_SOURCE_TABLE.codes``."""
+    raw = json.loads(payload)
+    return {str(tid): set(values) for tid, values in raw.items()}
+
+
 class AnnotationGeneticCodes:
     """One in-memory sparse map, invalidated when the source/index changes.
 
@@ -67,18 +126,29 @@ class AnnotationGeneticCodes:
         if connection is None:
             return None
         with closing(connection):
-            marker = connection.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
-                (GENETIC_CODE_SOURCE_TABLE,),
-            ).fetchone()
-            if marker is None:
+            source_columns = {
+                info[1]
+                for info in connection.execute(
+                    'PRAGMA table_info("' + GENETIC_CODE_SOURCE_TABLE + '")'
+                )
+            }
+            if "state" not in source_columns:
                 return None
-            row = connection.execute('SELECT state FROM "' + GENETIC_CODE_SOURCE_TABLE + '"').fetchone()
+            has_codes_column = "codes" in source_columns
+            select_sql = (
+                'SELECT state, codes FROM "' + GENETIC_CODE_SOURCE_TABLE + '"'
+                if has_codes_column
+                else 'SELECT state FROM "' + GENETIC_CODE_SOURCE_TABLE + '"'
+            )
+            row = connection.execute(select_sql).fetchone()
             if row is None or json.loads(row[0]) != file_fingerprint(self.path):
                 return None
             tables = []
             for feature in ("transcript", "CDS"):
-                columns = {row[1] for row in connection.execute('PRAGMA table_info("%s")' % feature)}
+                columns = {
+                    info[1]
+                    for info in connection.execute('PRAGMA table_info("%s")' % feature)
+                }
                 if not columns:
                     continue
                 if not {"transcript_id", *_COLUMNS}.issubset(columns):
@@ -86,13 +156,16 @@ class AnnotationGeneticCodes:
                 tables.append(feature)
             if not tables:
                 return None
+            if has_codes_column and row[1] is not None:
+                return deserialize_translation_table_declarations(row[1])
             result = {}
             for feature in tables:
-                for row in connection.execute(
+                for decl_row in connection.execute(
                     'SELECT transcript_id, transl_table, translation_table FROM "%s" '
-                    "WHERE COALESCE(transl_table, '') != '' OR COALESCE(translation_table, '') != ''" % feature
+                    "WHERE COALESCE(transl_table, '') != '' OR COALESCE(translation_table, '') != ''"
+                    % feature
                 ):
-                    add_translation_table_declarations(result, row[0], row[1:])
+                    add_translation_table_declarations(result, decl_row[0], decl_row[1:])
             return result
 
     def read_gtf(self):

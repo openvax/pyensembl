@@ -1,5 +1,6 @@
 """Tests for on-demand FASTA indexing and low-memory Transcript.complete (#605)."""
 
+from collections.abc import Mapping
 import gzip
 import json
 from pathlib import Path
@@ -21,7 +22,11 @@ from pyensembl.fasta_cache import (
     save_fasta_index,
     scan_json_fasta_lengths,
 )
-from pyensembl.sequence_data import lookup_sequence_length_with_version_fallback
+from pyensembl.sequence_data import (
+    BareIdIndexView,
+    lookup_sequence_length_with_version_fallback,
+    lookup_sequence_with_version_fallback,
+)
 
 
 def _write_gtf_for_complete_cases(path):
@@ -340,3 +345,75 @@ def test_lookup_sequence_length_fallback_on_plain_dict_mapping():
     assert lookup_sequence_length_with_version_fallback(mapping, "ENST00000001.3") == 8
     assert lookup_sequence_length_with_version_fallback(mapping, "MISSING") is None
     assert lookup_sequence_length_with_version_fallback(mapping, "") is None
+
+
+def test_missing_id_lookup_never_triggers_all_bare_ids_scan(tmp_path, monkeypatch):
+    """Issue #614: missing transcript lookups must not scan entries via BareIdIndexView.__len__."""
+    versioned_fa = tmp_path / "versioned.fa"
+    versioned_fa.write_text(">ENST00000000001.2\nACGTACGT\n", encoding="utf-8")
+    bare_fa = tmp_path / "bare.fa"
+    bare_fa.write_text(">ENST00000000002\nTTTT\n", encoding="utf-8")
+
+    sd_versioned = SequenceData([str(versioned_fa)], cache_directory_path=str(tmp_path / "c1"))
+    sd_versioned.index()
+    sd_bare = SequenceData([str(bare_fa)], cache_directory_path=str(tmp_path / "c2"))
+    sd_bare.index()
+
+    monkeypatch.setattr(
+        BareIdIndexView,
+        "_all_bare_ids",
+        lambda self: pytest.fail("_all_bare_ids() must not be called during point lookups"),
+    )
+    monkeypatch.setattr(
+        BareIdIndexView,
+        "__len__",
+        lambda self: pytest.fail("BareIdIndexView.__len__() must not be called during lookups"),
+    )
+
+    try:
+        assert lookup_sequence_with_version_fallback(sd_versioned, "ENST00000000001") == "ACGTACGT"
+        assert lookup_sequence_length_with_version_fallback(sd_versioned, "ENST00000000001") == 8
+        assert lookup_sequence_with_version_fallback(sd_versioned, "ENST99999999999") is None
+        assert lookup_sequence_with_version_fallback(sd_versioned, "ENST99999999999.1") is None
+        assert lookup_sequence_length_with_version_fallback(sd_versioned, "ENST99999999999") is None
+        assert (
+            lookup_sequence_length_with_version_fallback(sd_versioned, "ENST99999999999.1")
+            is None
+        )
+        assert bool(sd_versioned._stripped_index) is True
+        assert bool(sd_bare._stripped_index) is False
+    finally:
+        sd_versioned.close()
+        sd_bare.close()
+
+    # Legacy mapping-like object without preferred_versioned_id also avoids __len__().
+    class _NoLenMapping(Mapping):
+        def __init__(self, data):
+            self._data = data
+
+        def __getitem__(self, key):
+            return self._data[key]
+
+        def __iter__(self):
+            return iter(self._data)
+
+        def __len__(self):
+            raise AssertionError("__len__ must not be called on legacy _stripped_index")
+
+    class _LegacySequenceData:
+        def __init__(self):
+            self._seqs = {"ENST00000000001.2": "ACGT"}
+            self._stripped_index = _NoLenMapping({"ENST00000000001": "ENST00000000001.2"})
+
+        def get(self, key):
+            return self._seqs.get(key)
+
+        def sequence_length(self, key):
+            seq = self._seqs.get(key)
+            return None if seq is None else len(seq)
+
+    legacy = _LegacySequenceData()
+    assert lookup_sequence_with_version_fallback(legacy, "ENST00000000001") == "ACGT"
+    assert lookup_sequence_with_version_fallback(legacy, "ENST99999999999") is None
+    assert lookup_sequence_length_with_version_fallback(legacy, "ENST00000000001") == 4
+    assert lookup_sequence_length_with_version_fallback(legacy, "ENST99999999999") is None

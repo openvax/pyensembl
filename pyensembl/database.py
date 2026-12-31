@@ -427,13 +427,26 @@ class Database:
         if ({"transl_table", "translation_table"}.issubset(df.columns)
                 and (self.restrict_gtf_features is None
                      or {"transcript", "CDS"}.issubset(self.restrict_gtf_features))):
+            from .annotation_genetic_code import (
+                extract_translation_table_declarations,
+                serialize_translation_table_declarations,
+            )
+
             if file_fingerprint(self.gtf_path) != genetic_code_state:
                 self.close()
                 raise OSError("GTF source changed while its index was being built")
-            self._connection.execute('CREATE TABLE "' + GENETIC_CODE_SOURCE_TABLE + '" (state TEXT)')
+            declarations = extract_translation_table_declarations(dataframes)
+            serialized_codes = (
+                serialize_translation_table_declarations(declarations)
+                if declarations is not None
+                else None
+            )
             self._connection.execute(
-                'INSERT INTO "' + GENETIC_CODE_SOURCE_TABLE + '" VALUES (?)',
-                (json.dumps(genetic_code_state),),
+                'CREATE TABLE "' + GENETIC_CODE_SOURCE_TABLE + '" (state TEXT, codes TEXT)'
+            )
+            self._connection.execute(
+                'INSERT INTO "' + GENETIC_CODE_SOURCE_TABLE + '" (state, codes) VALUES (?, ?)',
+                (json.dumps(genetic_code_state), serialized_codes),
             )
             self._connection.commit()
         if local_source:
@@ -493,21 +506,61 @@ class Database:
             ):
                 need_gc = True
 
-        marker_current = False
-        if GENETIC_CODE_SOURCE_TABLE in existing_tables:
-            row = connection.execute(
-                'SELECT state FROM "' + GENETIC_CODE_SOURCE_TABLE + '"'
-            ).fetchone()
-            marker_current = row is not None and json.loads(row[0]) == gtf_state
+        from .annotation_genetic_code import (
+            add_translation_table_declarations,
+            serialize_translation_table_declarations,
+        )
 
-        if not need_tag and not need_gc and marker_current:
+        marker_current = False
+        has_codes_column = False
+        has_persisted_codes = False
+        if GENETIC_CODE_SOURCE_TABLE in existing_tables:
+            source_cols = {
+                row[1]
+                for row in connection.execute(
+                    'PRAGMA table_info("' + GENETIC_CODE_SOURCE_TABLE + '")'
+                )
+            }
+            has_codes_column = "codes" in source_cols
+            select_sql = (
+                'SELECT state, codes FROM "' + GENETIC_CODE_SOURCE_TABLE + '"'
+                if has_codes_column
+                else 'SELECT state FROM "' + GENETIC_CODE_SOURCE_TABLE + '"'
+            )
+            row = connection.execute(select_sql).fetchone()
+            marker_current = row is not None and json.loads(row[0]) == gtf_state
+            has_persisted_codes = marker_current and has_codes_column and row[1] is not None
+
+        has_tx_tid = has_tx_table and self.column_exists("transcript", "transcript_id")
+        has_cds_tid = has_cds_table and self.column_exists("CDS", "transcript_id")
+        can_persist_codes = (
+            (has_tx_table or has_cds_table)
+            and (not has_tx_table or has_tx_tid)
+            and (not has_cds_table or has_cds_tid)
+        )
+        need_gc_codes = can_persist_codes and not has_persisted_codes
+
+        if not need_tag and not need_gc and marker_current and not need_gc_codes:
             return False
 
-        codes, code_error, tags = stream_gtf_genetic_codes_and_tags(self.gtf_path)
-        if code_error is not None:
-            raise ValueError(code_error)
-        if file_fingerprint(self.gtf_path) != gtf_state:
-            raise OSError("GTF source changed while upgrading metadata columns")
+        if need_tag or need_gc or not marker_current:
+            codes, code_error, tags = stream_gtf_genetic_codes_and_tags(self.gtf_path)
+            if code_error is not None:
+                raise ValueError(code_error)
+            if file_fingerprint(self.gtf_path) != gtf_state:
+                raise OSError("GTF source changed while upgrading metadata columns")
+        else:
+            tags = {}
+            codes = {}
+            for table, exists_flag in (("transcript", has_tx_table), ("CDS", has_cds_table)):
+                if not exists_flag:
+                    continue
+                for decl_row in connection.execute(
+                    'SELECT transcript_id, transl_table, translation_table FROM "%s" '
+                    "WHERE COALESCE(transl_table, '') != '' OR COALESCE(translation_table, '') != ''"
+                    % table
+                ):
+                    add_translation_table_declarations(codes, decl_row[0], decl_row[1:])
 
         try:
             if has_tx_table:
@@ -550,13 +603,20 @@ class Database:
                                 'UPDATE "CDS" SET "transl_table" = ? WHERE transcript_id = ?',
                                 (joined, tid),
                             )
-                connection.execute(
-                    'CREATE TABLE IF NOT EXISTS "' + GENETIC_CODE_SOURCE_TABLE + '" (state TEXT)'
-                )
+
+            if need_gc or not marker_current or need_gc_codes:
+                if GENETIC_CODE_SOURCE_TABLE not in existing_tables:
+                    connection.execute(
+                        'CREATE TABLE "' + GENETIC_CODE_SOURCE_TABLE + '" (state TEXT, codes TEXT)'
+                    )
+                elif not has_codes_column:
+                    connection.execute(
+                        'ALTER TABLE "' + GENETIC_CODE_SOURCE_TABLE + '" ADD COLUMN codes TEXT'
+                    )
                 connection.execute('DELETE FROM "' + GENETIC_CODE_SOURCE_TABLE + '"')
                 connection.execute(
-                    'INSERT INTO "' + GENETIC_CODE_SOURCE_TABLE + '" VALUES (?)',
-                    (json.dumps(gtf_state),),
+                    'INSERT INTO "' + GENETIC_CODE_SOURCE_TABLE + '" (state, codes) VALUES (?, ?)',
+                    (json.dumps(gtf_state), serialize_translation_table_declarations(codes)),
                 )
 
             connection.commit()

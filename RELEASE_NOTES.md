@@ -3,6 +3,11 @@
 Changes in each published version, newest first. These notes start at 2.27.2;
 earlier versions are available as [Git tags](https://github.com/openvax/pyensembl/tags).
 
+## 2.48.11
+
+- Avoid triggering `BareIdIndexView.__len__()` / full-table `_all_bare_ids()` SQLite scans on missing transcript or protein IDs in `lookup_sequence_with_version_fallback` and `lookup_sequence_length_with_version_fallback` (#614).
+- Persist the sparse `transcript_id -> translation_table` map in `_pyensembl_genetic_code_source` during indexing and `upgrade_index()`, replacing the unindexed full-table `CDS` scan in `AnnotationGeneticCodes.read_index()` with an O(1) metadata read while staying read-only compatible with older SQLite caches (#615).
+
 ## 2.48.10
 
 - Run `pyensembl` without arguments to list the actions. If you mistype a flag before selecting an action, the error now identifies it (#616).
