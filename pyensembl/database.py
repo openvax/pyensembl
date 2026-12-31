@@ -531,7 +531,14 @@ class Database:
             marker_current = row is not None and json.loads(row[0]) == gtf_state
             has_persisted_codes = marker_current and has_codes_column and row[1] is not None
 
-        need_gc_codes = (has_tx_table or has_cds_table) and not has_persisted_codes
+        has_tx_tid = has_tx_table and self.column_exists("transcript", "transcript_id")
+        has_cds_tid = has_cds_table and self.column_exists("CDS", "transcript_id")
+        can_persist_codes = (
+            (has_tx_table or has_cds_table)
+            and (not has_tx_table or has_tx_tid)
+            and (not has_cds_table or has_cds_tid)
+        )
+        need_gc_codes = can_persist_codes and not has_persisted_codes
 
         if not need_tag and not need_gc and marker_current and not need_gc_codes:
             return False

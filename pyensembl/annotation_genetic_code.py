@@ -56,7 +56,7 @@ def extract_translation_table_declarations(dataframes):
             continue
         subset = feature_df.loc[mask, ["transcript_id", "transl_table", "translation_table"]]
         for tid, v1, v2 in subset.itertuples(index=False, name=None):
-            clean_tid = None if pd.isna(tid) else str(tid).strip()
+            raw_tid = None if pd.isna(tid) else str(tid)
             clean_v1 = None if pd.isna(v1) else v1
             clean_v2 = None if pd.isna(v2) else v2
             values = [
@@ -68,9 +68,9 @@ def extract_translation_table_declarations(dataframes):
             ]
             if not values:
                 continue
-            if not clean_tid:
+            if not raw_tid or not raw_tid.strip():
                 return None
-            result.setdefault(clean_tid, set()).update(values)
+            result.setdefault(raw_tid, set()).update(values)
     return result if found_table else None
 
 

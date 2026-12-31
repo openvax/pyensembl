@@ -341,3 +341,16 @@ def test_read_index_reads_persisted_sparse_codes_without_scanning_cds(
     with open_genome(tmp_path) as upgraded_open:
         assert upgraded_open.transcript_by_id("ENST1").translation_table == expected
     assert not any('FROM "CDS"' in sql or 'FROM "transcript"' in sql for sql in executed_sql)
+
+
+def test_indexed_missing_transcript_id_declaration_still_raises_lazily(tmp_path):
+    """A CDS transl_table without transcript_id must still index and raise lazily on query."""
+    gtf = tmp_path / "source.gtf"
+    write_gtf(
+        gtf,
+        extra='MT\ttest\tCDS\t1\t3\t.\t+\t0\tgene_id "g"; transl_table "5";\n',
+    )
+    with open_genome(tmp_path) as genome:
+        genome.index()
+        with pytest.raises(ValueError, match="no transcript_id"):
+            _ = genome.transcript_by_id("ENST1").translation_table
